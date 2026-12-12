@@ -40,8 +40,10 @@ ai-cloud-daemon/
 │   │   └── main.go                  # Knoten-seitig: Config laden, TLS, Server starten
 │   ├── remotehands-mount/
 │   │   └── main.go                  # PC-seitig: FUSE-Mount gegen einen Knoten (oder Unterpfad) aufbauen
-│   └── remotehands-cat/
-│       └── main.go                  # PC-seitig: einzelne Datei per RPC lesen, ohne Mount (fürs Anzeigen von Registries/Startdateien)
+│   ├── remotehands-cat/
+│   │   └── main.go                  # PC-seitig: einzelne Datei per RPC lesen, ohne Mount (fürs Anzeigen von Registries/Startdateien)
+│   └── remotehands-exec/
+│       └── main.go                  # PC-seitig: Befehl per RPC ausführen, stdout/stderr/Exit-Code streamen, ohne Mount
 ├── internal/
 │   ├── config/        config.go     # Env/Flags: Token, Zertifikatspfade, Projekt-Wurzelverzeichnis
 │   ├── authn/          token.go     # Token-Prüfung als gRPC-Interceptor
@@ -198,6 +200,7 @@ Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das grö
 
 ## Changelog
 
+> 2026-12-12 — `cmd/remotehands-exec` ergänzt: CLI-Wrapper für den `ExecCommand`-RPC, analog zu `remotehands-cat` fürs Datei-Lesen. Streamt stdout/stderr live durch und beendet sich mit dem echten Exit-Code des Remote-Befehls. Grund: Admin-Checks wie `systemctl is-active <service>` auf einem Knoten hatten bisher keinen CLI-Weg, nur Datei-I/O über Mount/`remotehands-cat`.
 > 2026-12-12 — Guard-Bug gefunden und behoben: `withinRoot` haengte `root+Separator` blind an, bei `root="/"` ergab das `"//"`, worauf JEDER Pfad als "escape" abgelehnt wurde (gefunden beim Testen mit `REMOTE_HANDS_ROOT=/`, `Stat` schlug fuer jeden Eintrag fehl). Fix: Separator nur anhaengen, wenn nicht schon vorhanden. Danach grundlegend umgebaut: statt die ganze Knoten-Wurzel zu mounten (langsam, siehe Decisions-Log) mounten `fuseclient`/`remotehands-mount` jetzt wahlweise nur einen Unterpfad (`-subpath`); neues `cmd/remotehands-cat` liest einzelne Dateien per RPC ohne jeden Mount. `menu.md` kennt jetzt verschachtelte Knoten-Registries: Node-Projekte zeigen beim Öffnen nur ihre eigene `projects.json` per `remotehands-cat`, gemountet wird erst bei Auswahl eines konkreten Unterprojekts, gezielt auf dessen Pfad.
 > 2026-12-12 — Erster echter VPS-Knoten (`abf24.net`) über das Projektmenü registriert. Dabei zwei reale Lücken im FUSE-Mount gefunden und behoben: `Rename`-RPC ergänzt (atomare Writes per Temp-Datei+Rename schlugen mit ENOTSUP fehl) und `Remove`-RPC ergänzt (`rm` meldete ohne `NodeUnlinker`/`NodeRmdirer` stillen Fake-Erfolg statt zu löschen — go-fuse-Default). `deploy/node-mount.sh` ergänzt (Mount-Lifecycle: idempotent, Timeout, Force-Unmount-Fallback, real mit offenem Filehandle getestet). `menu.md` (Projektmenü) kennt jetzt das Feld `node` und koppelt Mount/Unmount an den Knotenwechsel.
 > 2026-12-12 — Symlink-Escape-Schutz in `guard.ResolvePath` nachgezogen (echte Symlink-Fixtures via `t.TempDir()`); `internal/fuseclient` + `cmd/remotehands-mount` ergänzt (FUSE-Mount PC-seitig, Lookup/Readdir/Getattr/Read/Write/Create/Setattr auf die bestehenden RPCs abgebildet, End-to-End mit echtem Mount gegen echten Server verifiziert).
