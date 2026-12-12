@@ -3,6 +3,7 @@ module github.com/52756f/ai-cloud-daemon
 go 1.26.0
 
 require (
+	github.com/hanwen/go-fuse/v2 v2.12.1
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
