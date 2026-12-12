@@ -1,0 +1,24 @@
+[Unit]
+Description=Remote Hands - gRPC-Daemon fuer Datei-/Befehlszugriff
+After=network.target
+
+[Service]
+ExecStart=/opt/remotehands/remotehands
+EnvironmentFile=/etc/remotehands/remotehands.env
+Restart=on-failure
+
+# Laeuft nie als root (siehe ARCHITECTURE.md, Security boundaries).
+User=remotehands
+Group=remotehands
+
+# Haertung
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+# REMOTE_HANDS_ROOT muss unterhalb dieses Pfads liegen, da ProtectSystem=strict
+# alles ausser hier read-only macht.
+ReadWritePaths=/srv/remotehands
+
+[Install]
+WantedBy=multi-user.target
