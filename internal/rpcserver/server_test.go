@@ -2,6 +2,7 @@ package rpcserver
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -24,6 +25,23 @@ type fakeExecStream struct {
 
 func (f *fakeExecStream) Send(out *remotehandsv1.ExecOutput) error {
 	f.sent = append(f.sent, out)
+	return nil
+}
+
+// failFirstSendExecStream laesst den ersten Send fehlschlagen (z.B. Client
+// getrennt waehrend stdout gestreamt wird), alle weiteren gelingen - prueft,
+// dass ein fehlgeschlagener Zwischen-Send nicht stillschweigend verschluckt
+// wird.
+type failFirstSendExecStream struct {
+	grpc.ServerStream
+	calls int
+}
+
+func (f *failFirstSendExecStream) Send(*remotehandsv1.ExecOutput) error {
+	f.calls++
+	if f.calls == 1 {
+		return errors.New("send failed")
+	}
 	return nil
 }
 
@@ -136,6 +154,19 @@ func TestServer_ExecCommand_StreamsStdoutThenExit(t *testing.T) {
 	exit, ok := stream.sent[1].Chunk.(*remotehandsv1.ExecOutput_Exit)
 	if !ok || exit.Exit.Code != 0 {
 		t.Fatalf("got second message %+v, want exit code 0", stream.sent[1])
+	}
+}
+
+func TestServer_ExecCommand_ReturnsErrorWhenStdoutSendFails(t *testing.T) {
+	srv, _ := newTestServer(t)
+	stream := &failFirstSendExecStream{}
+
+	err := srv.ExecCommand(&remotehandsv1.ExecCommandRequest{
+		WorkingDir: ".",
+		Argv:       []string{"echo", "hi"},
+	}, stream)
+	if err == nil {
+		t.Fatal("expected error when the stdout Send fails, got nil")
 	}
 }
 

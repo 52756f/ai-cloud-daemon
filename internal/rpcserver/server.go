@@ -51,19 +51,30 @@ func (s *Server) ListDir(ctx context.Context, req *remotehandsv1.ListDirRequest)
 // ExecCommand fuehrt einen Befehl aus und streamt stdout/stderr, gefolgt
 // vom Exit-Code als letzter Nachricht.
 func (s *Server) ExecCommand(req *remotehandsv1.ExecCommandRequest, stream grpc.ServerStreamingServer[remotehandsv1.ExecOutput]) error {
+	var sendErr error
+
 	result, err := s.exec.Run(execrunner.Request{
 		WorkingDir: req.WorkingDir,
 		Argv:       req.Argv,
 		Env:        req.Env,
 	}, func(p []byte) {
-		stream.Send(&remotehandsv1.ExecOutput{
+		if sendErr != nil {
+			return
+		}
+		sendErr = stream.Send(&remotehandsv1.ExecOutput{
 			Chunk: &remotehandsv1.ExecOutput_StdoutChunk{StdoutChunk: append([]byte(nil), p...)},
 		})
 	}, func(p []byte) {
-		stream.Send(&remotehandsv1.ExecOutput{
+		if sendErr != nil {
+			return
+		}
+		sendErr = stream.Send(&remotehandsv1.ExecOutput{
 			Chunk: &remotehandsv1.ExecOutput_StderrChunk{StderrChunk: append([]byte(nil), p...)},
 		})
 	})
+	if sendErr != nil {
+		return toStatus(sendErr)
+	}
 	if err != nil {
 		return toStatus(err)
 	}
