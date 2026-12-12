@@ -133,6 +133,14 @@ func (s *Server) Rename(ctx context.Context, req *remotehandsv1.RenameRequest) (
 	return &remotehandsv1.RenameResponse{}, nil
 }
 
+// Remove loescht eine Datei oder ein leeres Verzeichnis.
+func (s *Server) Remove(ctx context.Context, req *remotehandsv1.RemoveRequest) (*remotehandsv1.RemoveResponse, error) {
+	if err := s.fileops.Remove(req.Path); err != nil {
+		return nil, toStatus(err)
+	}
+	return &remotehandsv1.RemoveResponse{}, nil
+}
+
 // Stat liefert Metadaten zu einem Pfad.
 func (s *Server) Stat(ctx context.Context, req *remotehandsv1.StatRequest) (*remotehandsv1.StatResponse, error) {
 	info, err := s.fileops.Stat(req.Path)

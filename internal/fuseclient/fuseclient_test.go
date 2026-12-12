@@ -154,6 +154,40 @@ func TestMount_RenamesFile(t *testing.T) {
 	}
 }
 
+func TestMount_RemovesFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	mountpoint := mountTest(t, startTestServer(t, root))
+
+	if err := os.Remove(filepath.Join(mountpoint, "a.txt")); err != nil {
+		t.Fatalf("remove via mount: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "a.txt")); !os.IsNotExist(err) {
+		t.Fatalf("file should be gone on the real disk, stat err: %v", err)
+	}
+}
+
+func TestMount_RemovesEmptyDirectory(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "sub"), 0o755); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	mountpoint := mountTest(t, startTestServer(t, root))
+
+	if err := os.Remove(filepath.Join(mountpoint, "sub")); err != nil {
+		t.Fatalf("rmdir via mount: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "sub")); !os.IsNotExist(err) {
+		t.Fatalf("directory should be gone on the real disk, stat err: %v", err)
+	}
+}
+
 func TestMount_CreatesNewFile(t *testing.T) {
 	root := t.TempDir()
 

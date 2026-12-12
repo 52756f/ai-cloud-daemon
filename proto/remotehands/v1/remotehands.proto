@@ -30,6 +30,10 @@ service RemoteHands {
   // noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
   // vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
   rpc Rename(RenameRequest) returns (RenameResponse);
+
+  // Loescht eine Datei oder ein leeres Verzeichnis innerhalb der
+  // Projekt-Wurzel (wie os.Remove: Datei oder leeres Verzeichnis).
+  rpc Remove(RemoveRequest) returns (RemoveResponse);
 }
 
 // Alle Pfade sind relativ zur konfigurierten Projekt-Wurzel des Daemons.
@@ -107,4 +111,11 @@ message RenameRequest {
 }
 
 message RenameResponse {
+}
+
+message RemoveRequest {
+  string path = 1;
+}
+
+message RemoveResponse {
 }

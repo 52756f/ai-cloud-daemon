@@ -111,6 +111,16 @@ func (s *Service) Rename(oldRelPath, newRelPath string) error {
 	return os.Rename(oldResolved, newResolved)
 }
 
+// Remove loescht eine Datei oder ein leeres Verzeichnis relativ zur
+// Projekt-Wurzel (wie os.Remove).
+func (s *Service) Remove(relPath string) error {
+	resolved, err := guard.ResolvePath(s.root, relPath)
+	if err != nil {
+		return err
+	}
+	return os.Remove(resolved)
+}
+
 // Stat liefert Metadaten zu einem Pfad relativ zur Projekt-Wurzel. Ein
 // fehlender Pfad ist kein Fehler - StatInfo.Exists wird false.
 func (s *Service) Stat(relPath string) (StatInfo, error) {

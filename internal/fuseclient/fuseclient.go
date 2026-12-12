@@ -82,6 +82,8 @@ var _ fs.NodeWriter = (*node)(nil)
 var _ fs.NodeCreater = (*node)(nil)
 var _ fs.NodeSetattrer = (*node)(nil)
 var _ fs.NodeRenamer = (*node)(nil)
+var _ fs.NodeUnlinker = (*node)(nil)
+var _ fs.NodeRmdirer = (*node)(nil)
 
 func (n *node) childPath(name string) string {
 	if n.path == "" {
@@ -219,6 +221,25 @@ func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedd
 	newPath := newParentNode.childPath(newName)
 
 	if _, err := n.rfs.client.Rename(n.rfs.ctx(), &remotehandsv1.RenameRequest{OldPath: oldPath, NewPath: newPath}); err != nil {
+		return syscall.EIO
+	}
+	return 0
+}
+
+// Unlink loescht eine Datei. Ohne diese Methode wuerde go-fuse per Default
+// stillschweigend Erfolg melden, ohne etwas zu tun (reine Kernel-Illusion) -
+// das waere schlimmer als ein offener Fehler.
+func (n *node) Unlink(ctx context.Context, name string) syscall.Errno {
+	if _, err := n.rfs.client.Remove(n.rfs.ctx(), &remotehandsv1.RemoveRequest{Path: n.childPath(name)}); err != nil {
+		return syscall.EIO
+	}
+	return 0
+}
+
+// Rmdir loescht ein leeres Verzeichnis - gleiches Default-Problem wie bei
+// Unlink, siehe dort.
+func (n *node) Rmdir(ctx context.Context, name string) syscall.Errno {
+	if _, err := n.rfs.client.Remove(n.rfs.ctx(), &remotehandsv1.RemoveRequest{Path: n.childPath(name)}); err != nil {
 		return syscall.EIO
 	}
 	return 0

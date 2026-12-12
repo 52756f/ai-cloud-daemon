@@ -795,6 +795,86 @@ func (*RenameResponse) Descriptor() ([]byte, []int) {
 	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{13}
 }
 
+type RemoveRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveRequest) Reset() {
+	*x = RemoveRequest{}
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveRequest) ProtoMessage() {}
+
+func (x *RemoveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveRequest.ProtoReflect.Descriptor instead.
+func (*RemoveRequest) Descriptor() ([]byte, []int) {
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *RemoveRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type RemoveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveResponse) Reset() {
+	*x = RemoveResponse{}
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveResponse) ProtoMessage() {}
+
+func (x *RemoveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveResponse.ProtoReflect.Descriptor instead.
+func (*RemoveResponse) Descriptor() ([]byte, []int) {
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{15}
+}
+
 var File_remotehands_v1_remotehands_proto protoreflect.FileDescriptor
 
 const file_remotehands_v1_remotehands_proto_rawDesc = "" +
@@ -848,14 +928,18 @@ const file_remotehands_v1_remotehands_proto_rawDesc = "" +
 	"\rRenameRequest\x12\x19\n" +
 	"\bold_path\x18\x01 \x01(\tR\aoldPath\x12\x19\n" +
 	"\bnew_path\x18\x02 \x01(\tR\anewPath\"\x10\n" +
-	"\x0eRenameResponse2\xd6\x03\n" +
+	"\x0eRenameResponse\"#\n" +
+	"\rRemoveRequest\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"\x10\n" +
+	"\x0eRemoveResponse2\x9f\x04\n" +
 	"\vRemoteHands\x12L\n" +
 	"\bReadFile\x12\x1f.remotehands.v1.ReadFileRequest\x1a\x1d.remotehands.v1.ReadFileChunk0\x01\x12P\n" +
 	"\tWriteFile\x12\x1e.remotehands.v1.WriteFileChunk\x1a!.remotehands.v1.WriteFileResponse(\x01\x12J\n" +
 	"\aListDir\x12\x1e.remotehands.v1.ListDirRequest\x1a\x1f.remotehands.v1.ListDirResponse\x12A\n" +
 	"\x04Stat\x12\x1b.remotehands.v1.StatRequest\x1a\x1c.remotehands.v1.StatResponse\x12O\n" +
 	"\vExecCommand\x12\".remotehands.v1.ExecCommandRequest\x1a\x1a.remotehands.v1.ExecOutput0\x01\x12G\n" +
-	"\x06Rename\x12\x1d.remotehands.v1.RenameRequest\x1a\x1e.remotehands.v1.RenameResponseBDZBgithub.com/52756f/ai-cloud-daemon/gen/remotehands/v1;remotehandsv1b\x06proto3"
+	"\x06Rename\x12\x1d.remotehands.v1.RenameRequest\x1a\x1e.remotehands.v1.RenameResponse\x12G\n" +
+	"\x06Remove\x12\x1d.remotehands.v1.RemoveRequest\x1a\x1e.remotehands.v1.RemoveResponseBDZBgithub.com/52756f/ai-cloud-daemon/gen/remotehands/v1;remotehandsv1b\x06proto3"
 
 var (
 	file_remotehands_v1_remotehands_proto_rawDescOnce sync.Once
@@ -869,7 +953,7 @@ func file_remotehands_v1_remotehands_proto_rawDescGZIP() []byte {
 	return file_remotehands_v1_remotehands_proto_rawDescData
 }
 
-var file_remotehands_v1_remotehands_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_remotehands_v1_remotehands_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_remotehands_v1_remotehands_proto_goTypes = []any{
 	(*ReadFileRequest)(nil),    // 0: remotehands.v1.ReadFileRequest
 	(*ReadFileChunk)(nil),      // 1: remotehands.v1.ReadFileChunk
@@ -885,11 +969,13 @@ var file_remotehands_v1_remotehands_proto_goTypes = []any{
 	(*ExecExit)(nil),           // 11: remotehands.v1.ExecExit
 	(*RenameRequest)(nil),      // 12: remotehands.v1.RenameRequest
 	(*RenameResponse)(nil),     // 13: remotehands.v1.RenameResponse
-	nil,                        // 14: remotehands.v1.ExecCommandRequest.EnvEntry
+	(*RemoveRequest)(nil),      // 14: remotehands.v1.RemoveRequest
+	(*RemoveResponse)(nil),     // 15: remotehands.v1.RemoveResponse
+	nil,                        // 16: remotehands.v1.ExecCommandRequest.EnvEntry
 }
 var file_remotehands_v1_remotehands_proto_depIdxs = []int32{
 	5,  // 0: remotehands.v1.ListDirResponse.entries:type_name -> remotehands.v1.DirEntry
-	14, // 1: remotehands.v1.ExecCommandRequest.env:type_name -> remotehands.v1.ExecCommandRequest.EnvEntry
+	16, // 1: remotehands.v1.ExecCommandRequest.env:type_name -> remotehands.v1.ExecCommandRequest.EnvEntry
 	11, // 2: remotehands.v1.ExecOutput.exit:type_name -> remotehands.v1.ExecExit
 	0,  // 3: remotehands.v1.RemoteHands.ReadFile:input_type -> remotehands.v1.ReadFileRequest
 	2,  // 4: remotehands.v1.RemoteHands.WriteFile:input_type -> remotehands.v1.WriteFileChunk
@@ -897,14 +983,16 @@ var file_remotehands_v1_remotehands_proto_depIdxs = []int32{
 	7,  // 6: remotehands.v1.RemoteHands.Stat:input_type -> remotehands.v1.StatRequest
 	9,  // 7: remotehands.v1.RemoteHands.ExecCommand:input_type -> remotehands.v1.ExecCommandRequest
 	12, // 8: remotehands.v1.RemoteHands.Rename:input_type -> remotehands.v1.RenameRequest
-	1,  // 9: remotehands.v1.RemoteHands.ReadFile:output_type -> remotehands.v1.ReadFileChunk
-	3,  // 10: remotehands.v1.RemoteHands.WriteFile:output_type -> remotehands.v1.WriteFileResponse
-	6,  // 11: remotehands.v1.RemoteHands.ListDir:output_type -> remotehands.v1.ListDirResponse
-	8,  // 12: remotehands.v1.RemoteHands.Stat:output_type -> remotehands.v1.StatResponse
-	10, // 13: remotehands.v1.RemoteHands.ExecCommand:output_type -> remotehands.v1.ExecOutput
-	13, // 14: remotehands.v1.RemoteHands.Rename:output_type -> remotehands.v1.RenameResponse
-	9,  // [9:15] is the sub-list for method output_type
-	3,  // [3:9] is the sub-list for method input_type
+	14, // 9: remotehands.v1.RemoteHands.Remove:input_type -> remotehands.v1.RemoveRequest
+	1,  // 10: remotehands.v1.RemoteHands.ReadFile:output_type -> remotehands.v1.ReadFileChunk
+	3,  // 11: remotehands.v1.RemoteHands.WriteFile:output_type -> remotehands.v1.WriteFileResponse
+	6,  // 12: remotehands.v1.RemoteHands.ListDir:output_type -> remotehands.v1.ListDirResponse
+	8,  // 13: remotehands.v1.RemoteHands.Stat:output_type -> remotehands.v1.StatResponse
+	10, // 14: remotehands.v1.RemoteHands.ExecCommand:output_type -> remotehands.v1.ExecOutput
+	13, // 15: remotehands.v1.RemoteHands.Rename:output_type -> remotehands.v1.RenameResponse
+	15, // 16: remotehands.v1.RemoteHands.Remove:output_type -> remotehands.v1.RemoveResponse
+	10, // [10:17] is the sub-list for method output_type
+	3,  // [3:10] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -926,7 +1014,7 @@ func file_remotehands_v1_remotehands_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remotehands_v1_remotehands_proto_rawDesc), len(file_remotehands_v1_remotehands_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

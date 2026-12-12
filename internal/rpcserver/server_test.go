@@ -234,3 +234,18 @@ func TestServer_Rename_MovesFile(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, "content")
 	}
 }
+
+func TestServer_Remove_DeletesFile(t *testing.T) {
+	srv, root := newTestServer(t)
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	_, err := srv.Remove(context.Background(), &remotehandsv1.RemoveRequest{Path: "a.txt"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "a.txt")); !os.IsNotExist(err) {
+		t.Fatalf("file should be gone, stat err: %v", err)
+	}
+}

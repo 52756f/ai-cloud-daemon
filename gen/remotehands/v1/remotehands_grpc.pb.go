@@ -25,6 +25,7 @@ const (
 	RemoteHands_Stat_FullMethodName        = "/remotehands.v1.RemoteHands/Stat"
 	RemoteHands_ExecCommand_FullMethodName = "/remotehands.v1.RemoteHands/ExecCommand"
 	RemoteHands_Rename_FullMethodName      = "/remotehands.v1.RemoteHands/Rename"
+	RemoteHands_Remove_FullMethodName      = "/remotehands.v1.RemoteHands/Remove"
 )
 
 // RemoteHandsClient is the client API for RemoteHands service.
@@ -52,6 +53,9 @@ type RemoteHandsClient interface {
 	// noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
 	// vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
 	Rename(ctx context.Context, in *RenameRequest, opts ...grpc.CallOption) (*RenameResponse, error)
+	// Loescht eine Datei oder ein leeres Verzeichnis innerhalb der
+	// Projekt-Wurzel (wie os.Remove: Datei oder leeres Verzeichnis).
+	Remove(ctx context.Context, in *RemoveRequest, opts ...grpc.CallOption) (*RemoveResponse, error)
 }
 
 type remoteHandsClient struct {
@@ -143,6 +147,16 @@ func (c *remoteHandsClient) Rename(ctx context.Context, in *RenameRequest, opts 
 	return out, nil
 }
 
+func (c *remoteHandsClient) Remove(ctx context.Context, in *RemoveRequest, opts ...grpc.CallOption) (*RemoveResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveResponse)
+	err := c.cc.Invoke(ctx, RemoteHands_Remove_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RemoteHandsServer is the server API for RemoteHands service.
 // All implementations must embed UnimplementedRemoteHandsServer
 // for forward compatibility.
@@ -168,6 +182,9 @@ type RemoteHandsServer interface {
 	// noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
 	// vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
 	Rename(context.Context, *RenameRequest) (*RenameResponse, error)
+	// Loescht eine Datei oder ein leeres Verzeichnis innerhalb der
+	// Projekt-Wurzel (wie os.Remove: Datei oder leeres Verzeichnis).
+	Remove(context.Context, *RemoveRequest) (*RemoveResponse, error)
 	mustEmbedUnimplementedRemoteHandsServer()
 }
 
@@ -195,6 +212,9 @@ func (UnimplementedRemoteHandsServer) ExecCommand(*ExecCommandRequest, grpc.Serv
 }
 func (UnimplementedRemoteHandsServer) Rename(context.Context, *RenameRequest) (*RenameResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Rename not implemented")
+}
+func (UnimplementedRemoteHandsServer) Remove(context.Context, *RemoveRequest) (*RemoveResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Remove not implemented")
 }
 func (UnimplementedRemoteHandsServer) mustEmbedUnimplementedRemoteHandsServer() {}
 func (UnimplementedRemoteHandsServer) testEmbeddedByValue()                     {}
@@ -300,6 +320,24 @@ func _RemoteHands_Rename_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RemoteHands_Remove_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RemoteHandsServer).Remove(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RemoteHands_Remove_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RemoteHandsServer).Remove(ctx, req.(*RemoveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RemoteHands_ServiceDesc is the grpc.ServiceDesc for RemoteHands service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -318,6 +356,10 @@ var RemoteHands_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Rename",
 			Handler:    _RemoteHands_Rename_Handler,
+		},
+		{
+			MethodName: "Remove",
+			Handler:    _RemoteHands_Remove_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
