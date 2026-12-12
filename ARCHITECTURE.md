@@ -38,8 +38,10 @@ ai-cloud-daemon/
 ├── cmd/
 │   ├── remotehands/
 │   │   └── main.go                  # Knoten-seitig: Config laden, TLS, Server starten
-│   └── remotehands-mount/
-│       └── main.go                  # PC-seitig: FUSE-Mount gegen einen Knoten aufbauen
+│   ├── remotehands-mount/
+│   │   └── main.go                  # PC-seitig: FUSE-Mount gegen einen Knoten (oder Unterpfad) aufbauen
+│   └── remotehands-cat/
+│       └── main.go                  # PC-seitig: einzelne Datei per RPC lesen, ohne Mount (fürs Anzeigen von Registries/Startdateien)
 ├── internal/
 │   ├── config/        config.go     # Env/Flags: Token, Zertifikatspfade, Projekt-Wurzelverzeichnis
 │   ├── authn/          token.go     # Token-Prüfung als gRPC-Interceptor
@@ -114,10 +116,10 @@ fileops / execrunner (Core) → eigentliche Logik, kennt kein gRPC, reiner Go-Co
 
 Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das größte Risiko im Brief. Deshalb:
 
-- **Root-Scoping:** Jede Datei-Operation wird gegen ein festes Projekt-Wurzelverzeichnis aufgelöst (`filepath.Abs` + Präfix-Prüfung). Kein `..`-Escape, keine Symlink-Ausbrüche ohne Prüfung.
-- **Kein Root-Betrieb:** Der Daemon läuft nie als `root`, sondern als dedizierter Service-User mit minimalen Rechten (systemd `User=`, `ProtectSystem=strict` o.ä.).
+- **Root-Scoping:** Jede Datei-Operation wird gegen ein festes `REMOTE_HANDS_ROOT`-Wurzelverzeichnis aufgelöst (`filepath.Abs` + Präfix-Prüfung). Kein `..`-Escape, keine Symlink-Ausbrüche ohne Prüfung. `REMOTE_HANDS_ROOT=/` ist zulässig (macht das Scoping effektiv zu einem No-op) — bewusste Entscheidung pro Knoten, siehe Decisions-Log.
+- **Root-Betrieb ist die Standard-Empfehlung, keine harte Vorgabe:** Empfohlen ist ein dedizierter Service-User mit minimalen Rechten (systemd `User=`, `ProtectSystem=strict` o.ä.). Ein Betreiber kann sich für einen einzelnen Knoten bewusst dagegen entscheiden (z. B. `User=root` + `REMOTE_HANDS_ROOT=/`, um echte Projektordner an beliebigen Systempfaden zu erreichen) — dann trägt dieser Knoten das volle Risiko eines Daemon-Bugs mit Root-Rechten. Muss im Decisions-Log stehen, nicht stillschweigend abweichen.
 - **Befehls-Scope statt freier Shell:** `execrunner` bekommt Programm + Argumente strukturiert (kein `sh -c "<string>"` mit Nutzer-Eingabe), wo möglich. Wo ein Shell-String nötig ist, läuft er durch `guard/exec.go`.
-- **Mount-Lebenszyklus:** Der FUSE-Mount (PC-seitig, nutzt dieselbe Token+TLS-Verbindung) wird an den Knotenwechsel im Projektmenü gekoppelt und mit Timeout/Force-Unmount-Fallback versehen — kein dauerhaft offener Mount.
+- **Mount-Lebenszyklus:** Der FUSE-Mount (PC-seitig, nutzt dieselbe Token+TLS-Verbindung) wird an den Knotenwechsel im Projektmenü gekoppelt und mit Timeout/Force-Unmount-Fallback versehen — kein dauerhaft offener Mount. Zusätzlich: der Mount wird nie gegen die ganze Knoten-Wurzel aufgebaut, sondern erst bei Auswahl eines konkreten Unterprojekts gezielt auf dessen Pfad beschränkt (`-subpath`) — sonst erzeugt jeder `ls -la` auf der Wurzel einen Stat-RPC-Roundtrip pro Eintrag. Reines Anzeigen (Registry, Startdatei) läuft ohne jeden Mount über `remotehands-cat`.
 
 ---
 
@@ -171,8 +173,9 @@ Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das grö
 - [ ] Business-Logik im gRPC-Handler (`rpcserver`) — gehört in `fileops`/`execrunner`
 - [ ] `panic` in Produktionscode außerhalb von `main()` — Fehler immer als `error` zurückgeben
 - [ ] Ungeprüfte/ungepinnte Abhängigkeiten ohne `go.sum`-Commit
-- [ ] Daemon-Prozess, der als `root` läuft
+- [ ] Daemon-Prozess, der als `root` läuft, OHNE diese Abweichung im Decisions-Log zu begründen (siehe Security boundaries)
 - [ ] FUSE-Mount ohne Kopplung an den Knotenwechsel-Lifecycle (dauerhaft offener Mount)
+- [ ] FUSE-Mount gegen die ganze Knoten-Wurzel, wenn nur ein Unterprojekt gebraucht wird (immer `-subpath` verwenden, sobald ein konkretes Projekt gewählt ist)
 
 ---
 
@@ -188,11 +191,14 @@ Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das grö
 | FUSE-Bibliothek | `github.com/hanwen/go-fuse/v2` statt eigenem `/dev/fuse`-Protokoll | Ausgereift, aktiv gepflegt — ein FUSE-Treiber von Hand wäre weit außerhalb von "minimaler Code" | 2026-12-12 |
 | Write über FUSE | Read-Modify-Write der ganzen Datei bei jedem `Write`/`Setattr(size)` | `WriteFile`-RPC kennt nur "ganze Datei setzen", kein Offset-Patch auf dem Server — für v1-Dateigrößen (Code/Config) ausreichend performant | 2026-12-12 |
 | Rename/Remove-RPCs | Nachtraeglich ergaenzt (`Rename`, `Remove`) | Beim ersten echten VPS-Knoten gefunden: atomare Writes per Temp-Datei+Rename schlugen mit ENOTSUP fehl; `rm` ohne `NodeUnlinker`/`NodeRmdirer` meldete stillen Fake-Erfolg (go-fuse-Default) statt zu loeschen — beides reale Luecken im v1-Scope, nicht erst in Tests gefunden | 2026-12-12 |
+| `REMOTE_HANDS_ROOT=/` + `User=root` für abf24 | Bewusste Abweichung vom Standard-Hardening für diesen Knoten | Projekte auf abf24 liegen an echten, verschiedenen Systempfaden (`/opt/*`, `/root/*`, `/home/doxi99/*`, `/var/www/*`) statt unter einem gemeinsamen Projekt-Root — ein fester Root hätte die meisten davon unerreichbar gemacht. Nutzer wollte ausdrücklich keine zusätzlichen Zugriffsmauern für diesen Knoten; trägt das Root-Risiko bewusst | 2026-12-12 |
+| Mount nur bei Bedarf, pro Unterprojekt (`-subpath`) statt Vollmount der Wurzel | `remotehands-cat` fürs Anzeigen (keine RPC-Kosten pro Verzeichniseintrag), FUSE-Mount erst nach Auswahl eines Unterprojekts, gezielt auf dessen Pfad beschränkt | Ein Mount von `/` zeigte zwar alles, aber `ls -la` brauchte wegen fehlender Readdirplus-Unterstuetzung einen Stat-RPC pro Eintrag — bei ~26+ Eintraegen spuerbar langsam, und fast nie wird mehr als ein Projektordner gleichzeitig gebraucht | 2026-12-12 |
 
 ---
 
 ## Changelog
 
+> 2026-12-12 — Guard-Bug gefunden und behoben: `withinRoot` haengte `root+Separator` blind an, bei `root="/"` ergab das `"//"`, worauf JEDER Pfad als "escape" abgelehnt wurde (gefunden beim Testen mit `REMOTE_HANDS_ROOT=/`, `Stat` schlug fuer jeden Eintrag fehl). Fix: Separator nur anhaengen, wenn nicht schon vorhanden. Danach grundlegend umgebaut: statt die ganze Knoten-Wurzel zu mounten (langsam, siehe Decisions-Log) mounten `fuseclient`/`remotehands-mount` jetzt wahlweise nur einen Unterpfad (`-subpath`); neues `cmd/remotehands-cat` liest einzelne Dateien per RPC ohne jeden Mount. `menu.md` kennt jetzt verschachtelte Knoten-Registries: Node-Projekte zeigen beim Öffnen nur ihre eigene `projects.json` per `remotehands-cat`, gemountet wird erst bei Auswahl eines konkreten Unterprojekts, gezielt auf dessen Pfad.
 > 2026-12-12 — Erster echter VPS-Knoten (`abf24.net`) über das Projektmenü registriert. Dabei zwei reale Lücken im FUSE-Mount gefunden und behoben: `Rename`-RPC ergänzt (atomare Writes per Temp-Datei+Rename schlugen mit ENOTSUP fehl) und `Remove`-RPC ergänzt (`rm` meldete ohne `NodeUnlinker`/`NodeRmdirer` stillen Fake-Erfolg statt zu löschen — go-fuse-Default). `deploy/node-mount.sh` ergänzt (Mount-Lifecycle: idempotent, Timeout, Force-Unmount-Fallback, real mit offenem Filehandle getestet). `menu.md` (Projektmenü) kennt jetzt das Feld `node` und koppelt Mount/Unmount an den Knotenwechsel.
 > 2026-12-12 — Symlink-Escape-Schutz in `guard.ResolvePath` nachgezogen (echte Symlink-Fixtures via `t.TempDir()`); `internal/fuseclient` + `cmd/remotehands-mount` ergänzt (FUSE-Mount PC-seitig, Lookup/Readdir/Getattr/Read/Write/Create/Setattr auf die bestehenden RPCs abgebildet, End-to-End mit echtem Mount gegen echten Server verifiziert).
 > ⚠️ 2026-12-12 — ARCHITECTURE.md erstmals erstellt (architect:), basierend auf BRIEF.md.
