@@ -144,4 +144,16 @@ Franz wechselt im Projektmenü auf einen Remote-Knoten (z. B. VPS1) und die eine
 
 **Contains AI agent logic:** Yes
 **Agent type:** Single agent mit Remote-Tool-Zugriff — die eine zentrale Claude-Session auf dem PC trifft alle Entscheidungen und nutzt Remote Hands als Werkzeug für entfernte Datei-/Befehlsoperationen; auf den Knoten läuft kein eigener Agent.
-**Next step:** Run `agent:` before `architect:` to design the agent architecture.
+**Hinweis:** `agent:` (Multi-Agent-Architektur) bewusst übersprungen — nach der Vereinfachung auf "eine Claude-Session + Remote-Tool" ist das kein Multi-Agenten-System, das eine eigene Agent-Architektur bräuchte.
+
+---
+## Architecture decisions
+> Decided during architect: — 2026-12-12
+> Full detail in ARCHITECTURE.md
+
+- Project type: API service / System-Daemon (kein UI)
+- RPC-Stil: gRPC statt REST/JSON — natives Streaming für Exec-Output und Datei-Chunks
+- Schichtstruktur: `rpcserver` (Transport) → `guard` (Sicherheitsgrenzen) → `fileops`/`execrunner` (Kernlogik)
+- Dateizugriff PC-seitig: FUSE-Mount über denselben Token+TLS-Kanal, keine zweite Sicherheitsstrecke
+- Testing: Unit (guard/authn) + Integration (gRPC gegen echtes Temp-Verzeichnis) immer, E2E gegen echte VPS manuell
+- Code-Qualität: `gofmt`/`goimports` + `golangci-lint` + `govulncheck`, Conventional Commits, Pre-Commit-Hook mit Test+Lint
