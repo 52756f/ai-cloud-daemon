@@ -34,7 +34,14 @@ func ResolvePath(root, relPath string) (string, error) {
 }
 
 func withinRoot(root, candidate string) bool {
-	return candidate == root || strings.HasPrefix(candidate, root+string(filepath.Separator))
+	if candidate == root {
+		return true
+	}
+	prefix := root
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
+	}
+	return strings.HasPrefix(candidate, prefix)
 }
 
 // rejectSymlinkEscape folgt Symlinks auf dem laengsten tatsaechlich

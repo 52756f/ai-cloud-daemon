@@ -73,6 +73,17 @@ func TestResolvePath_RejectsSymlinkedFileEscapingRoot(t *testing.T) {
 	}
 }
 
+func TestResolvePath_AllowsChildWhenRootIsFilesystemRoot(t *testing.T) {
+	got, err := ResolvePath("/", "etc")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := "/etc"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestResolvePath_AllowsSymlinkWithinRoot(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "real"), 0o755); err != nil {
