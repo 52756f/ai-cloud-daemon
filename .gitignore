@@ -1,0 +1,5 @@
+*.log
+*.token
+.env
+bin/
+dist/
