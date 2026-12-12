@@ -187,10 +187,12 @@ Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das grö
 | Nebenläufigkeit v1 | Eine aktive Aufgabe pro Knoten, Rest in Warteschlange | Vermeidet korrumpierte parallele Zugriffe auf dasselbe Projektverzeichnis | 2026-12-12 |
 | FUSE-Bibliothek | `github.com/hanwen/go-fuse/v2` statt eigenem `/dev/fuse`-Protokoll | Ausgereift, aktiv gepflegt — ein FUSE-Treiber von Hand wäre weit außerhalb von "minimaler Code" | 2026-12-12 |
 | Write über FUSE | Read-Modify-Write der ganzen Datei bei jedem `Write`/`Setattr(size)` | `WriteFile`-RPC kennt nur "ganze Datei setzen", kein Offset-Patch auf dem Server — für v1-Dateigrößen (Code/Config) ausreichend performant | 2026-12-12 |
+| Rename/Remove-RPCs | Nachtraeglich ergaenzt (`Rename`, `Remove`) | Beim ersten echten VPS-Knoten gefunden: atomare Writes per Temp-Datei+Rename schlugen mit ENOTSUP fehl; `rm` ohne `NodeUnlinker`/`NodeRmdirer` meldete stillen Fake-Erfolg (go-fuse-Default) statt zu loeschen — beides reale Luecken im v1-Scope, nicht erst in Tests gefunden | 2026-12-12 |
 
 ---
 
 ## Changelog
 
+> 2026-12-12 — Erster echter VPS-Knoten (`abf24.net`) über das Projektmenü registriert. Dabei zwei reale Lücken im FUSE-Mount gefunden und behoben: `Rename`-RPC ergänzt (atomare Writes per Temp-Datei+Rename schlugen mit ENOTSUP fehl) und `Remove`-RPC ergänzt (`rm` meldete ohne `NodeUnlinker`/`NodeRmdirer` stillen Fake-Erfolg statt zu löschen — go-fuse-Default). `deploy/node-mount.sh` ergänzt (Mount-Lifecycle: idempotent, Timeout, Force-Unmount-Fallback, real mit offenem Filehandle getestet). `menu.md` (Projektmenü) kennt jetzt das Feld `node` und koppelt Mount/Unmount an den Knotenwechsel.
 > 2026-12-12 — Symlink-Escape-Schutz in `guard.ResolvePath` nachgezogen (echte Symlink-Fixtures via `t.TempDir()`); `internal/fuseclient` + `cmd/remotehands-mount` ergänzt (FUSE-Mount PC-seitig, Lookup/Readdir/Getattr/Read/Write/Create/Setattr auf die bestehenden RPCs abgebildet, End-to-End mit echtem Mount gegen echten Server verifiziert).
 > ⚠️ 2026-12-12 — ARCHITECTURE.md erstmals erstellt (architect:), basierend auf BRIEF.md.
