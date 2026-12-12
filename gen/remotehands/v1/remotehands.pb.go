@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v3.21.12
-// source: proto/remotehands/v1/remotehands.proto
+// source: remotehands/v1/remotehands.proto
 
 package remotehandsv1
 
@@ -30,7 +30,7 @@ type ReadFileRequest struct {
 
 func (x *ReadFileRequest) Reset() {
 	*x = ReadFileRequest{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[0]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +42,7 @@ func (x *ReadFileRequest) String() string {
 func (*ReadFileRequest) ProtoMessage() {}
 
 func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[0]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +55,7 @@ func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadFileRequest) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{0}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ReadFileRequest) GetPath() string {
@@ -74,7 +74,7 @@ type ReadFileChunk struct {
 
 func (x *ReadFileChunk) Reset() {
 	*x = ReadFileChunk{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[1]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -86,7 +86,7 @@ func (x *ReadFileChunk) String() string {
 func (*ReadFileChunk) ProtoMessage() {}
 
 func (x *ReadFileChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[1]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -99,7 +99,7 @@ func (x *ReadFileChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileChunk.ProtoReflect.Descriptor instead.
 func (*ReadFileChunk) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{1}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ReadFileChunk) GetData() []byte {
@@ -121,7 +121,7 @@ type WriteFileChunk struct {
 
 func (x *WriteFileChunk) Reset() {
 	*x = WriteFileChunk{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[2]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -133,7 +133,7 @@ func (x *WriteFileChunk) String() string {
 func (*WriteFileChunk) ProtoMessage() {}
 
 func (x *WriteFileChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[2]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -146,7 +146,7 @@ func (x *WriteFileChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileChunk.ProtoReflect.Descriptor instead.
 func (*WriteFileChunk) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{2}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *WriteFileChunk) GetPath() string {
@@ -186,7 +186,7 @@ type WriteFileResponse struct {
 
 func (x *WriteFileResponse) Reset() {
 	*x = WriteFileResponse{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[3]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +198,7 @@ func (x *WriteFileResponse) String() string {
 func (*WriteFileResponse) ProtoMessage() {}
 
 func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[3]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +211,7 @@ func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileResponse.ProtoReflect.Descriptor instead.
 func (*WriteFileResponse) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{3}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *WriteFileResponse) GetBytesWritten() int64 {
@@ -230,7 +230,7 @@ type ListDirRequest struct {
 
 func (x *ListDirRequest) Reset() {
 	*x = ListDirRequest{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[4]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -242,7 +242,7 @@ func (x *ListDirRequest) String() string {
 func (*ListDirRequest) ProtoMessage() {}
 
 func (x *ListDirRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[4]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -255,7 +255,7 @@ func (x *ListDirRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDirRequest.ProtoReflect.Descriptor instead.
 func (*ListDirRequest) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{4}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListDirRequest) GetPath() string {
@@ -278,7 +278,7 @@ type DirEntry struct {
 
 func (x *DirEntry) Reset() {
 	*x = DirEntry{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[5]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -290,7 +290,7 @@ func (x *DirEntry) String() string {
 func (*DirEntry) ProtoMessage() {}
 
 func (x *DirEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[5]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -303,7 +303,7 @@ func (x *DirEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirEntry.ProtoReflect.Descriptor instead.
 func (*DirEntry) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{5}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DirEntry) GetName() string {
@@ -350,7 +350,7 @@ type ListDirResponse struct {
 
 func (x *ListDirResponse) Reset() {
 	*x = ListDirResponse{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[6]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -362,7 +362,7 @@ func (x *ListDirResponse) String() string {
 func (*ListDirResponse) ProtoMessage() {}
 
 func (x *ListDirResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[6]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -375,7 +375,7 @@ func (x *ListDirResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDirResponse.ProtoReflect.Descriptor instead.
 func (*ListDirResponse) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{6}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListDirResponse) GetEntries() []*DirEntry {
@@ -394,7 +394,7 @@ type StatRequest struct {
 
 func (x *StatRequest) Reset() {
 	*x = StatRequest{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[7]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +406,7 @@ func (x *StatRequest) String() string {
 func (*StatRequest) ProtoMessage() {}
 
 func (x *StatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[7]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +419,7 @@ func (x *StatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatRequest.ProtoReflect.Descriptor instead.
 func (*StatRequest) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{7}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *StatRequest) GetPath() string {
@@ -442,7 +442,7 @@ type StatResponse struct {
 
 func (x *StatResponse) Reset() {
 	*x = StatResponse{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[8]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -454,7 +454,7 @@ func (x *StatResponse) String() string {
 func (*StatResponse) ProtoMessage() {}
 
 func (x *StatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[8]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -467,7 +467,7 @@ func (x *StatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatResponse.ProtoReflect.Descriptor instead.
 func (*StatResponse) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{8}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *StatResponse) GetExists() bool {
@@ -516,7 +516,7 @@ type ExecCommandRequest struct {
 
 func (x *ExecCommandRequest) Reset() {
 	*x = ExecCommandRequest{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[9]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -528,7 +528,7 @@ func (x *ExecCommandRequest) String() string {
 func (*ExecCommandRequest) ProtoMessage() {}
 
 func (x *ExecCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[9]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -541,7 +541,7 @@ func (x *ExecCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecCommandRequest.ProtoReflect.Descriptor instead.
 func (*ExecCommandRequest) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{9}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ExecCommandRequest) GetWorkingDir() string {
@@ -579,7 +579,7 @@ type ExecOutput struct {
 
 func (x *ExecOutput) Reset() {
 	*x = ExecOutput{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[10]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +591,7 @@ func (x *ExecOutput) String() string {
 func (*ExecOutput) ProtoMessage() {}
 
 func (x *ExecOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[10]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +604,7 @@ func (x *ExecOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecOutput.ProtoReflect.Descriptor instead.
 func (*ExecOutput) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{10}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ExecOutput) GetChunk() isExecOutput_Chunk {
@@ -672,7 +672,7 @@ type ExecExit struct {
 
 func (x *ExecExit) Reset() {
 	*x = ExecExit{}
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[11]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -684,7 +684,7 @@ func (x *ExecExit) String() string {
 func (*ExecExit) ProtoMessage() {}
 
 func (x *ExecExit) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_remotehands_v1_remotehands_proto_msgTypes[11]
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -697,7 +697,7 @@ func (x *ExecExit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecExit.ProtoReflect.Descriptor instead.
 func (*ExecExit) Descriptor() ([]byte, []int) {
-	return file_proto_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{11}
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ExecExit) GetCode() int32 {
@@ -707,11 +707,99 @@ func (x *ExecExit) GetCode() int32 {
 	return 0
 }
 
-var File_proto_remotehands_v1_remotehands_proto protoreflect.FileDescriptor
+type RenameRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OldPath       string                 `protobuf:"bytes,1,opt,name=old_path,json=oldPath,proto3" json:"old_path,omitempty"`
+	NewPath       string                 `protobuf:"bytes,2,opt,name=new_path,json=newPath,proto3" json:"new_path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
 
-const file_proto_remotehands_v1_remotehands_proto_rawDesc = "" +
+func (x *RenameRequest) Reset() {
+	*x = RenameRequest{}
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameRequest) ProtoMessage() {}
+
+func (x *RenameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameRequest.ProtoReflect.Descriptor instead.
+func (*RenameRequest) Descriptor() ([]byte, []int) {
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RenameRequest) GetOldPath() string {
+	if x != nil {
+		return x.OldPath
+	}
+	return ""
+}
+
+func (x *RenameRequest) GetNewPath() string {
+	if x != nil {
+		return x.NewPath
+	}
+	return ""
+}
+
+type RenameResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenameResponse) Reset() {
+	*x = RenameResponse{}
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameResponse) ProtoMessage() {}
+
+func (x *RenameResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_remotehands_v1_remotehands_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameResponse.ProtoReflect.Descriptor instead.
+func (*RenameResponse) Descriptor() ([]byte, []int) {
+	return file_remotehands_v1_remotehands_proto_rawDescGZIP(), []int{13}
+}
+
+var File_remotehands_v1_remotehands_proto protoreflect.FileDescriptor
+
+const file_remotehands_v1_remotehands_proto_rawDesc = "" +
 	"\n" +
-	"&proto/remotehands/v1/remotehands.proto\x12\x0eremotehands.v1\"%\n" +
+	" remotehands/v1/remotehands.proto\x12\x0eremotehands.v1\"%\n" +
 	"\x0fReadFileRequest\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\"#\n" +
 	"\rReadFileChunk\x12\x12\n" +
@@ -756,28 +844,33 @@ const file_proto_remotehands_v1_remotehands_proto_rawDesc = "" +
 	"\x04exit\x18\x03 \x01(\v2\x18.remotehands.v1.ExecExitH\x00R\x04exitB\a\n" +
 	"\x05chunk\"\x1e\n" +
 	"\bExecExit\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code2\x8d\x03\n" +
+	"\x04code\x18\x01 \x01(\x05R\x04code\"E\n" +
+	"\rRenameRequest\x12\x19\n" +
+	"\bold_path\x18\x01 \x01(\tR\aoldPath\x12\x19\n" +
+	"\bnew_path\x18\x02 \x01(\tR\anewPath\"\x10\n" +
+	"\x0eRenameResponse2\xd6\x03\n" +
 	"\vRemoteHands\x12L\n" +
 	"\bReadFile\x12\x1f.remotehands.v1.ReadFileRequest\x1a\x1d.remotehands.v1.ReadFileChunk0\x01\x12P\n" +
 	"\tWriteFile\x12\x1e.remotehands.v1.WriteFileChunk\x1a!.remotehands.v1.WriteFileResponse(\x01\x12J\n" +
 	"\aListDir\x12\x1e.remotehands.v1.ListDirRequest\x1a\x1f.remotehands.v1.ListDirResponse\x12A\n" +
 	"\x04Stat\x12\x1b.remotehands.v1.StatRequest\x1a\x1c.remotehands.v1.StatResponse\x12O\n" +
-	"\vExecCommand\x12\".remotehands.v1.ExecCommandRequest\x1a\x1a.remotehands.v1.ExecOutput0\x01BDZBgithub.com/52756f/ai-cloud-daemon/gen/remotehands/v1;remotehandsv1b\x06proto3"
+	"\vExecCommand\x12\".remotehands.v1.ExecCommandRequest\x1a\x1a.remotehands.v1.ExecOutput0\x01\x12G\n" +
+	"\x06Rename\x12\x1d.remotehands.v1.RenameRequest\x1a\x1e.remotehands.v1.RenameResponseBDZBgithub.com/52756f/ai-cloud-daemon/gen/remotehands/v1;remotehandsv1b\x06proto3"
 
 var (
-	file_proto_remotehands_v1_remotehands_proto_rawDescOnce sync.Once
-	file_proto_remotehands_v1_remotehands_proto_rawDescData []byte
+	file_remotehands_v1_remotehands_proto_rawDescOnce sync.Once
+	file_remotehands_v1_remotehands_proto_rawDescData []byte
 )
 
-func file_proto_remotehands_v1_remotehands_proto_rawDescGZIP() []byte {
-	file_proto_remotehands_v1_remotehands_proto_rawDescOnce.Do(func() {
-		file_proto_remotehands_v1_remotehands_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_remotehands_v1_remotehands_proto_rawDesc), len(file_proto_remotehands_v1_remotehands_proto_rawDesc)))
+func file_remotehands_v1_remotehands_proto_rawDescGZIP() []byte {
+	file_remotehands_v1_remotehands_proto_rawDescOnce.Do(func() {
+		file_remotehands_v1_remotehands_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_remotehands_v1_remotehands_proto_rawDesc), len(file_remotehands_v1_remotehands_proto_rawDesc)))
 	})
-	return file_proto_remotehands_v1_remotehands_proto_rawDescData
+	return file_remotehands_v1_remotehands_proto_rawDescData
 }
 
-var file_proto_remotehands_v1_remotehands_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
-var file_proto_remotehands_v1_remotehands_proto_goTypes = []any{
+var file_remotehands_v1_remotehands_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_remotehands_v1_remotehands_proto_goTypes = []any{
 	(*ReadFileRequest)(nil),    // 0: remotehands.v1.ReadFileRequest
 	(*ReadFileChunk)(nil),      // 1: remotehands.v1.ReadFileChunk
 	(*WriteFileChunk)(nil),     // 2: remotehands.v1.WriteFileChunk
@@ -790,35 +883,39 @@ var file_proto_remotehands_v1_remotehands_proto_goTypes = []any{
 	(*ExecCommandRequest)(nil), // 9: remotehands.v1.ExecCommandRequest
 	(*ExecOutput)(nil),         // 10: remotehands.v1.ExecOutput
 	(*ExecExit)(nil),           // 11: remotehands.v1.ExecExit
-	nil,                        // 12: remotehands.v1.ExecCommandRequest.EnvEntry
+	(*RenameRequest)(nil),      // 12: remotehands.v1.RenameRequest
+	(*RenameResponse)(nil),     // 13: remotehands.v1.RenameResponse
+	nil,                        // 14: remotehands.v1.ExecCommandRequest.EnvEntry
 }
-var file_proto_remotehands_v1_remotehands_proto_depIdxs = []int32{
+var file_remotehands_v1_remotehands_proto_depIdxs = []int32{
 	5,  // 0: remotehands.v1.ListDirResponse.entries:type_name -> remotehands.v1.DirEntry
-	12, // 1: remotehands.v1.ExecCommandRequest.env:type_name -> remotehands.v1.ExecCommandRequest.EnvEntry
+	14, // 1: remotehands.v1.ExecCommandRequest.env:type_name -> remotehands.v1.ExecCommandRequest.EnvEntry
 	11, // 2: remotehands.v1.ExecOutput.exit:type_name -> remotehands.v1.ExecExit
 	0,  // 3: remotehands.v1.RemoteHands.ReadFile:input_type -> remotehands.v1.ReadFileRequest
 	2,  // 4: remotehands.v1.RemoteHands.WriteFile:input_type -> remotehands.v1.WriteFileChunk
 	4,  // 5: remotehands.v1.RemoteHands.ListDir:input_type -> remotehands.v1.ListDirRequest
 	7,  // 6: remotehands.v1.RemoteHands.Stat:input_type -> remotehands.v1.StatRequest
 	9,  // 7: remotehands.v1.RemoteHands.ExecCommand:input_type -> remotehands.v1.ExecCommandRequest
-	1,  // 8: remotehands.v1.RemoteHands.ReadFile:output_type -> remotehands.v1.ReadFileChunk
-	3,  // 9: remotehands.v1.RemoteHands.WriteFile:output_type -> remotehands.v1.WriteFileResponse
-	6,  // 10: remotehands.v1.RemoteHands.ListDir:output_type -> remotehands.v1.ListDirResponse
-	8,  // 11: remotehands.v1.RemoteHands.Stat:output_type -> remotehands.v1.StatResponse
-	10, // 12: remotehands.v1.RemoteHands.ExecCommand:output_type -> remotehands.v1.ExecOutput
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
+	12, // 8: remotehands.v1.RemoteHands.Rename:input_type -> remotehands.v1.RenameRequest
+	1,  // 9: remotehands.v1.RemoteHands.ReadFile:output_type -> remotehands.v1.ReadFileChunk
+	3,  // 10: remotehands.v1.RemoteHands.WriteFile:output_type -> remotehands.v1.WriteFileResponse
+	6,  // 11: remotehands.v1.RemoteHands.ListDir:output_type -> remotehands.v1.ListDirResponse
+	8,  // 12: remotehands.v1.RemoteHands.Stat:output_type -> remotehands.v1.StatResponse
+	10, // 13: remotehands.v1.RemoteHands.ExecCommand:output_type -> remotehands.v1.ExecOutput
+	13, // 14: remotehands.v1.RemoteHands.Rename:output_type -> remotehands.v1.RenameResponse
+	9,  // [9:15] is the sub-list for method output_type
+	3,  // [3:9] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
 }
 
-func init() { file_proto_remotehands_v1_remotehands_proto_init() }
-func file_proto_remotehands_v1_remotehands_proto_init() {
-	if File_proto_remotehands_v1_remotehands_proto != nil {
+func init() { file_remotehands_v1_remotehands_proto_init() }
+func file_remotehands_v1_remotehands_proto_init() {
+	if File_remotehands_v1_remotehands_proto != nil {
 		return
 	}
-	file_proto_remotehands_v1_remotehands_proto_msgTypes[10].OneofWrappers = []any{
+	file_remotehands_v1_remotehands_proto_msgTypes[10].OneofWrappers = []any{
 		(*ExecOutput_StdoutChunk)(nil),
 		(*ExecOutput_StderrChunk)(nil),
 		(*ExecOutput_Exit)(nil),
@@ -827,17 +924,17 @@ func file_proto_remotehands_v1_remotehands_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_remotehands_v1_remotehands_proto_rawDesc), len(file_proto_remotehands_v1_remotehands_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remotehands_v1_remotehands_proto_rawDesc), len(file_remotehands_v1_remotehands_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_remotehands_v1_remotehands_proto_goTypes,
-		DependencyIndexes: file_proto_remotehands_v1_remotehands_proto_depIdxs,
-		MessageInfos:      file_proto_remotehands_v1_remotehands_proto_msgTypes,
+		GoTypes:           file_remotehands_v1_remotehands_proto_goTypes,
+		DependencyIndexes: file_remotehands_v1_remotehands_proto_depIdxs,
+		MessageInfos:      file_remotehands_v1_remotehands_proto_msgTypes,
 	}.Build()
-	File_proto_remotehands_v1_remotehands_proto = out.File
-	file_proto_remotehands_v1_remotehands_proto_goTypes = nil
-	file_proto_remotehands_v1_remotehands_proto_depIdxs = nil
+	File_remotehands_v1_remotehands_proto = out.File
+	file_remotehands_v1_remotehands_proto_goTypes = nil
+	file_remotehands_v1_remotehands_proto_depIdxs = nil
 }

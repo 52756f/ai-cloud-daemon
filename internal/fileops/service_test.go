@@ -136,3 +136,39 @@ func TestService_Stat_ReportsMissingFileAsNotExists(t *testing.T) {
 		t.Fatal("expected Exists=false for missing file")
 	}
 }
+
+func TestService_Rename_MovesFileWithinRoot(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "CLAUDE.md.tmp"), []byte("content"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	svc := New(root)
+
+	if err := svc.Rename("CLAUDE.md.tmp", "CLAUDE.md"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md.tmp")); !os.IsNotExist(err) {
+		t.Fatalf("old path should no longer exist, stat err: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "CLAUDE.md"))
+	if err != nil {
+		t.Fatalf("new path readback: %v", err)
+	}
+	if string(got) != "content" {
+		t.Fatalf("got %q, want %q", got, "content")
+	}
+}
+
+func TestService_Rename_RejectsNewPathEscapingRoot(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	svc := New(root)
+
+	err := svc.Rename("a.txt", "../escape.txt")
+	if err == nil {
+		t.Fatal("expected error for new path escaping root, got nil")
+	}
+}

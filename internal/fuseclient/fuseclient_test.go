@@ -130,6 +130,30 @@ func TestMount_OverwritesExistingFile(t *testing.T) {
 	}
 }
 
+func TestMount_RenamesFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "CLAUDE.md.tmp"), []byte("content"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	mountpoint := mountTest(t, startTestServer(t, root))
+
+	if err := os.Rename(filepath.Join(mountpoint, "CLAUDE.md.tmp"), filepath.Join(mountpoint, "CLAUDE.md")); err != nil {
+		t.Fatalf("rename via mount: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md.tmp")); !os.IsNotExist(err) {
+		t.Fatalf("old path should no longer exist, stat err: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "CLAUDE.md"))
+	if err != nil {
+		t.Fatalf("readback from root: %v", err)
+	}
+	if string(got) != "content" {
+		t.Fatalf("got %q, want %q", got, "content")
+	}
+}
+
 func TestMount_CreatesNewFile(t *testing.T) {
 	root := t.TempDir()
 

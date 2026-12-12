@@ -124,6 +124,15 @@ func (s *Server) WriteFile(stream grpc.ClientStreamingServer[remotehandsv1.Write
 	return stream.SendAndClose(&remotehandsv1.WriteFileResponse{BytesWritten: int64(buf.Len())})
 }
 
+// Rename benennt eine Datei innerhalb der Projekt-Wurzel um - noetig fuer
+// atomare Writes per Temp-Datei+Rename.
+func (s *Server) Rename(ctx context.Context, req *remotehandsv1.RenameRequest) (*remotehandsv1.RenameResponse, error) {
+	if err := s.fileops.Rename(req.OldPath, req.NewPath); err != nil {
+		return nil, toStatus(err)
+	}
+	return &remotehandsv1.RenameResponse{}, nil
+}
+
 // Stat liefert Metadaten zu einem Pfad.
 func (s *Server) Stat(ctx context.Context, req *remotehandsv1.StatRequest) (*remotehandsv1.StatResponse, error) {
 	info, err := s.fileops.Stat(req.Path)

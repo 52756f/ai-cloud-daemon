@@ -25,6 +25,11 @@ service RemoteHands {
   // Fuehrt einen Befehl im Zielverzeichnis aus und streamt stdout/stderr,
   // gefolgt vom Exit-Code als letzter Nachricht.
   rpc ExecCommand(ExecCommandRequest) returns (stream ExecOutput);
+
+  // Benennt eine Datei um bzw. verschiebt sie innerhalb der Projekt-Wurzel -
+  // noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
+  // vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
+  rpc Rename(RenameRequest) returns (RenameResponse);
 }
 
 // Alle Pfade sind relativ zur konfigurierten Projekt-Wurzel des Daemons.
@@ -94,4 +99,12 @@ message ExecOutput {
 
 message ExecExit {
   int32 code = 1;
+}
+
+message RenameRequest {
+  string old_path = 1;
+  string new_path = 2;
+}
+
+message RenameResponse {
 }

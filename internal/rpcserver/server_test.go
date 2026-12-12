@@ -214,3 +214,23 @@ func TestServer_WriteFile_AssemblesChunksAndWritesFile(t *testing.T) {
 		t.Fatalf("got file content %q, want %q", got, "buy milk")
 	}
 }
+
+func TestServer_Rename_MovesFile(t *testing.T) {
+	srv, root := newTestServer(t)
+	if err := os.WriteFile(filepath.Join(root, "CLAUDE.md.tmp"), []byte("content"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	_, err := srv.Rename(context.Background(), &remotehandsv1.RenameRequest{OldPath: "CLAUDE.md.tmp", NewPath: "CLAUDE.md"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(root, "CLAUDE.md"))
+	if err != nil {
+		t.Fatalf("readback: %v", err)
+	}
+	if string(got) != "content" {
+		t.Fatalf("got %q, want %q", got, "content")
+	}
+}

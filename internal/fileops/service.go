@@ -96,6 +96,21 @@ func (s *Service) ListDir(relPath string) ([]DirEntry, error) {
 	return entries, nil
 }
 
+// Rename benennt eine Datei innerhalb der Projekt-Wurzel um bzw. verschiebt
+// sie - noetig fuer atomare Writes per Temp-Datei+Rename.
+func (s *Service) Rename(oldRelPath, newRelPath string) error {
+	oldResolved, err := guard.ResolvePath(s.root, oldRelPath)
+	if err != nil {
+		return err
+	}
+	newResolved, err := guard.ResolvePath(s.root, newRelPath)
+	if err != nil {
+		return err
+	}
+
+	return os.Rename(oldResolved, newResolved)
+}
+
 // Stat liefert Metadaten zu einem Pfad relativ zur Projekt-Wurzel. Ein
 // fehlender Pfad ist kein Fehler - StatInfo.Exists wird false.
 func (s *Service) Stat(relPath string) (StatInfo, error) {

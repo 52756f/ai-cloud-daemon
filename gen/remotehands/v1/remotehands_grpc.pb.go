@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v3.21.12
-// source: proto/remotehands/v1/remotehands.proto
+// source: remotehands/v1/remotehands.proto
 
 package remotehandsv1
 
@@ -24,6 +24,7 @@ const (
 	RemoteHands_ListDir_FullMethodName     = "/remotehands.v1.RemoteHands/ListDir"
 	RemoteHands_Stat_FullMethodName        = "/remotehands.v1.RemoteHands/Stat"
 	RemoteHands_ExecCommand_FullMethodName = "/remotehands.v1.RemoteHands/ExecCommand"
+	RemoteHands_Rename_FullMethodName      = "/remotehands.v1.RemoteHands/Rename"
 )
 
 // RemoteHandsClient is the client API for RemoteHands service.
@@ -47,6 +48,10 @@ type RemoteHandsClient interface {
 	// Fuehrt einen Befehl im Zielverzeichnis aus und streamt stdout/stderr,
 	// gefolgt vom Exit-Code als letzter Nachricht.
 	ExecCommand(ctx context.Context, in *ExecCommandRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExecOutput], error)
+	// Benennt eine Datei um bzw. verschiebt sie innerhalb der Projekt-Wurzel -
+	// noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
+	// vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
+	Rename(ctx context.Context, in *RenameRequest, opts ...grpc.CallOption) (*RenameResponse, error)
 }
 
 type remoteHandsClient struct {
@@ -128,6 +133,16 @@ func (c *remoteHandsClient) ExecCommand(ctx context.Context, in *ExecCommandRequ
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type RemoteHands_ExecCommandClient = grpc.ServerStreamingClient[ExecOutput]
 
+func (c *remoteHandsClient) Rename(ctx context.Context, in *RenameRequest, opts ...grpc.CallOption) (*RenameResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RenameResponse)
+	err := c.cc.Invoke(ctx, RemoteHands_Rename_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RemoteHandsServer is the server API for RemoteHands service.
 // All implementations must embed UnimplementedRemoteHandsServer
 // for forward compatibility.
@@ -149,6 +164,10 @@ type RemoteHandsServer interface {
 	// Fuehrt einen Befehl im Zielverzeichnis aus und streamt stdout/stderr,
 	// gefolgt vom Exit-Code als letzter Nachricht.
 	ExecCommand(*ExecCommandRequest, grpc.ServerStreamingServer[ExecOutput]) error
+	// Benennt eine Datei um bzw. verschiebt sie innerhalb der Projekt-Wurzel -
+	// noetig fuer atomare Writes per Temp-Datei+Rename, das gaengige Muster
+	// vieler Werkzeuge (auch FUSE-Mounts muessen das unterstuetzen).
+	Rename(context.Context, *RenameRequest) (*RenameResponse, error)
 	mustEmbedUnimplementedRemoteHandsServer()
 }
 
@@ -173,6 +192,9 @@ func (UnimplementedRemoteHandsServer) Stat(context.Context, *StatRequest) (*Stat
 }
 func (UnimplementedRemoteHandsServer) ExecCommand(*ExecCommandRequest, grpc.ServerStreamingServer[ExecOutput]) error {
 	return status.Error(codes.Unimplemented, "method ExecCommand not implemented")
+}
+func (UnimplementedRemoteHandsServer) Rename(context.Context, *RenameRequest) (*RenameResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Rename not implemented")
 }
 func (UnimplementedRemoteHandsServer) mustEmbedUnimplementedRemoteHandsServer() {}
 func (UnimplementedRemoteHandsServer) testEmbeddedByValue()                     {}
@@ -260,6 +282,24 @@ func _RemoteHands_ExecCommand_Handler(srv interface{}, stream grpc.ServerStream)
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type RemoteHands_ExecCommandServer = grpc.ServerStreamingServer[ExecOutput]
 
+func _RemoteHands_Rename_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RemoteHandsServer).Rename(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RemoteHands_Rename_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RemoteHandsServer).Rename(ctx, req.(*RenameRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RemoteHands_ServiceDesc is the grpc.ServiceDesc for RemoteHands service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -274,6 +314,10 @@ var RemoteHands_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Stat",
 			Handler:    _RemoteHands_Stat_Handler,
+		},
+		{
+			MethodName: "Rename",
+			Handler:    _RemoteHands_Rename_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
@@ -293,5 +337,5 @@ var RemoteHands_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "proto/remotehands/v1/remotehands.proto",
+	Metadata: "remotehands/v1/remotehands.proto",
 }

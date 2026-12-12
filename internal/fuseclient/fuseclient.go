@@ -81,6 +81,7 @@ var _ fs.NodeReaddirer = (*node)(nil)
 var _ fs.NodeWriter = (*node)(nil)
 var _ fs.NodeCreater = (*node)(nil)
 var _ fs.NodeSetattrer = (*node)(nil)
+var _ fs.NodeRenamer = (*node)(nil)
 
 func (n *node) childPath(name string) string {
 	if n.path == "" {
@@ -202,6 +203,23 @@ func (n *node) Setattr(ctx context.Context, f fs.FileHandle, in *fuse.SetAttrIn,
 	stat, err := n.rfs.client.Stat(n.rfs.ctx(), &remotehandsv1.StatRequest{Path: n.path})
 	if err == nil && stat.Exists {
 		n.statToAttr(stat, &out.Attr)
+	}
+	return 0
+}
+
+// Rename wird fuer atomare Writes per Temp-Datei+Rename gebraucht, das
+// gaengige Muster vieler Werkzeuge (so auch unser eigener Write-Mechanismus).
+func (n *node) Rename(ctx context.Context, name string, newParent fs.InodeEmbedder, newName string, flags uint32) syscall.Errno {
+	newParentNode, ok := newParent.(*node)
+	if !ok {
+		return syscall.EINVAL
+	}
+
+	oldPath := n.childPath(name)
+	newPath := newParentNode.childPath(newName)
+
+	if _, err := n.rfs.client.Rename(n.rfs.ctx(), &remotehandsv1.RenameRequest{OldPath: oldPath, NewPath: newPath}); err != nil {
+		return syscall.EIO
 	}
 	return 0
 }
