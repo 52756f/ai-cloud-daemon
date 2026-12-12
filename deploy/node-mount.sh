@@ -11,7 +11,7 @@ MOUNT_TIMEOUT_SECONDS=5
 
 usage() {
 	echo "Usage:" >&2
-	echo "  node-mount.sh mount <addr> <token_file> <mountpoint> [cacert|-insecure]" >&2
+	echo "  node-mount.sh mount <addr> <token_file> <mountpoint> [cacert|-insecure] [subpath]" >&2
 	echo "  node-mount.sh unmount <mountpoint>" >&2
 	echo "  node-mount.sh status <mountpoint>" >&2
 	exit 1
@@ -33,7 +33,7 @@ cmd_status() {
 }
 
 cmd_mount() {
-	local addr="$1" token_file="$2" mountpoint="$3" cacert="${4:-}"
+	local addr="$1" token_file="$2" mountpoint="$3" cacert="${4:-}" subpath="${5:-}"
 
 	if mountpoint -q "$mountpoint" 2>/dev/null; then
 		echo "bereits gemountet: $mountpoint"
@@ -51,8 +51,13 @@ cmd_mount() {
 		tls_args=(-cacert "$cacert")
 	fi
 
+	local subpath_args=()
+	if [ -n "$subpath" ]; then
+		subpath_args=(-subpath "$subpath")
+	fi
+
 	local logfile="$STATE_DIR/$(basename "$mountpoint").log"
-	nohup remotehands-mount -addr "$addr" -token "$token" -mount "$mountpoint" "${tls_args[@]}" \
+	nohup remotehands-mount -addr "$addr" -token "$token" -mount "$mountpoint" "${tls_args[@]}" "${subpath_args[@]}" \
 		>"$logfile" 2>&1 &
 	echo $! >"$(pidfile_for "$mountpoint")"
 
@@ -90,7 +95,7 @@ cmd_unmount() {
 case "${1:-}" in
 mount)
 	[ $# -ge 4 ] || usage
-	cmd_mount "$2" "$3" "$4" "${5:-}"
+	cmd_mount "$2" "$3" "$4" "${5:-}" "${6:-}"
 	;;
 unmount)
 	[ $# -ge 2 ] || usage

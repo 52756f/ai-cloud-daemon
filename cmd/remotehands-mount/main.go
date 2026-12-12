@@ -26,6 +26,7 @@ func main() {
 	mountpoint := flag.String("mount", "", "Lokaler Mountpoint")
 	caCertFile := flag.String("cacert", "", "CA-Zertifikat zur TLS-Pruefung des Knotens")
 	insecure := flag.Bool("insecure-skip-verify", false, "TLS-Zertifikatspruefung ueberspringen (nur zum Testen)")
+	subpath := flag.String("subpath", "", "Pfad auf dem Knoten, relativ zu REMOTE_HANDS_ROOT, der als Mount-Wurzel dient (leer = REMOTE_HANDS_ROOT selbst)")
 	flag.Parse()
 
 	if *addr == "" || *token == "" || *mountpoint == "" {
@@ -58,7 +59,7 @@ func main() {
 
 	client := remotehandsv1.NewRemoteHandsClient(conn)
 
-	server, err := fuseclient.Mount(*mountpoint, client, *token)
+	server, err := fuseclient.Mount(*mountpoint, client, *token, *subpath)
 	if err != nil {
 		log.Fatalf("Mount unter %s: %v", *mountpoint, err)
 	}

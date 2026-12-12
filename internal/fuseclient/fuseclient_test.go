@@ -53,9 +53,14 @@ func startTestServer(t *testing.T, root string) remotehandsv1.RemoteHandsClient 
 
 func mountTest(t *testing.T, client remotehandsv1.RemoteHandsClient) string {
 	t.Helper()
+	return mountTestSubpath(t, client, "")
+}
+
+func mountTestSubpath(t *testing.T, client remotehandsv1.RemoteHandsClient, subpath string) string {
+	t.Helper()
 	mountpoint := t.TempDir()
 
-	server, err := Mount(mountpoint, client, testToken)
+	server, err := Mount(mountpoint, client, testToken, subpath)
 	if err != nil {
 		t.Fatalf("mount: %v", err)
 	}
@@ -78,6 +83,33 @@ func TestMount_ReadsExistingFile(t *testing.T) {
 	}
 	if string(got) != "hello" {
 		t.Fatalf("got %q, want %q", got, "hello")
+	}
+}
+
+func TestMount_ScopesToSubpath(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "sub"), 0o755); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "sub", "inside.txt"), []byte("inside"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "outside.txt"), []byte("outside"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	mountpoint := mountTestSubpath(t, startTestServer(t, root), "sub")
+
+	got, err := os.ReadFile(filepath.Join(mountpoint, "inside.txt"))
+	if err != nil {
+		t.Fatalf("read via mount: %v", err)
+	}
+	if string(got) != "inside" {
+		t.Fatalf("got %q, want %q", got, "inside")
+	}
+
+	if _, err := os.Stat(filepath.Join(mountpoint, "outside.txt")); !os.IsNotExist(err) {
+		t.Fatalf("expected outside.txt to be invisible outside the subpath, got err=%v", err)
 	}
 }
 

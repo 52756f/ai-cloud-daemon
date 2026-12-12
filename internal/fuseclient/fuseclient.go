@@ -18,8 +18,8 @@ import (
 // Mount baut unter mountpoint ein FUSE-Dateisystem auf, das Lese-/
 // Schreibzugriffe auf client gegen den Remote-Hands-Knoten abbildet. token
 // wird bei jedem Aufruf als Auth-Metadata mitgeschickt.
-func Mount(mountpoint string, client remotehandsv1.RemoteHandsClient, token string) (*fuse.Server, error) {
-	root := &node{rfs: &remoteFS{client: client, token: token}, path: ""}
+func Mount(mountpoint string, client remotehandsv1.RemoteHandsClient, token string, subpath string) (*fuse.Server, error) {
+	root := &node{rfs: &remoteFS{client: client, token: token}, path: subpath}
 	return fs.Mount(mountpoint, root, &fs.Options{})
 }
 
