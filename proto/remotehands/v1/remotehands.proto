@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package remotehands.v1;
+
+option go_package = "github.com/52756f/ai-cloud-daemon/gen/remotehands/v1;remotehandsv1";
+
+// RemoteHands laeuft auf jedem verwalteten Knoten. Es trifft selbst keine
+// KI-Entscheidungen - es liest/schreibt Dateien und fuehrt Befehle aus, die
+// die zentrale Claude-Code-Session auf dem PC anweist. Authentifizierung
+// erfolgt ausserhalb dieses Vertrags ueber einen gRPC-Interceptor (Token in
+// den Call-Metadaten), nicht als Feld in den Nachrichten.
+service RemoteHands {
+  // Liest eine Datei als Strom von Chunks (fuer grosse Dateien / FUSE-Reads).
+  rpc ReadFile(ReadFileRequest) returns (stream ReadFileChunk);
+
+  // Schreibt eine Datei aus einem Strom von Chunks.
+  rpc WriteFile(stream WriteFileChunk) returns (WriteFileResponse);
+
+  // Listet ein Verzeichnis relativ zur Projekt-Wurzel.
+  rpc ListDir(ListDirRequest) returns (ListDirResponse);
+
+  // Liefert Metadaten zu einem Pfad (fuer FUSE getattr).
+  rpc Stat(StatRequest) returns (StatResponse);
+
+  // Fuehrt einen Befehl im Zielverzeichnis aus und streamt stdout/stderr,
+  // gefolgt vom Exit-Code als letzter Nachricht.
+  rpc ExecCommand(ExecCommandRequest) returns (stream ExecOutput);
+}
+
+// Alle Pfade sind relativ zur konfigurierten Projekt-Wurzel des Daemons.
+// Absolute Pfade oder ".."-Traversal werden vom guard-Paket abgelehnt,
+// bevor eine Operation die Kernlogik erreicht.
+
+message ReadFileRequest {
+  string path = 1;
+}
+
+message ReadFileChunk {
+  bytes data = 1;
+}
+
+message WriteFileChunk {
+  string path = 1;
+  int64 offset = 2;
+  bytes data = 3;
+  bool final = 4;
+}
+
+message WriteFileResponse {
+  int64 bytes_written = 1;
+}
+
+message ListDirRequest {
+  string path = 1;
+}
+
+message DirEntry {
+  string name = 1;
+  bool is_dir = 2;
+  int64 size = 3;
+  uint32 mode = 4;
+  int64 mod_time_unix = 5;
+}
+
+message ListDirResponse {
+  repeated DirEntry entries = 1;
+}
+
+message StatRequest {
+  string path = 1;
+}
+
+message StatResponse {
+  bool exists = 1;
+  bool is_dir = 2;
+  int64 size = 3;
+  uint32 mode = 4;
+  int64 mod_time_unix = 5;
+}
+
+message ExecCommandRequest {
+  string working_dir = 1;
+  repeated string argv = 2;
+  map<string, string> env = 3;
+}
+
+message ExecOutput {
+  oneof chunk {
+    bytes stdout_chunk = 1;
+    bytes stderr_chunk = 2;
+    ExecExit exit = 3;
+  }
+}
+
+message ExecExit {
+  int32 code = 1;
+}
