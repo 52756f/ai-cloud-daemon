@@ -36,13 +36,15 @@ ai-cloud-daemon/
 ├── gen/
 │   └── remotehands/v1/              # generierter Protobuf/gRPC-Code (nie von Hand editieren)
 ├── cmd/
-│   └── remotehands/
-│       └── main.go                  # Einstiegspunkt: Config laden, TLS, Server starten
+│   ├── remotehands/
+│   │   └── main.go                  # Knoten-seitig: Config laden, TLS, Server starten
+│   └── remotehands-mount/
+│       └── main.go                  # PC-seitig: FUSE-Mount gegen einen Knoten aufbauen
 ├── internal/
 │   ├── config/        config.go     # Env/Flags: Token, Zertifikatspfade, Projekt-Wurzelverzeichnis
 │   ├── authn/          token.go     # Token-Prüfung als gRPC-Interceptor
 │   ├── guard/
-│   │   ├── path.go                  # Pfad-Traversal-Schutz, Root-Scoping
+│   │   ├── path.go                  # Pfad-Traversal-/Symlink-Escape-Schutz, Root-Scoping
 │   │   └── exec.go                  # Befehls-Allowlist/Scope-Prüfung
 │   ├── fileops/
 │   │   ├── service.go               # Kernlogik: lesen/schreiben/auflisten
@@ -53,10 +55,14 @@ ai-cloud-daemon/
 │   ├── rpcserver/
 │   │   ├── server.go                # gRPC-Service-Implementierung — dünn, delegiert nur
 │   │   └── server_test.go           # Integrationstest: echter Server, echtes Temp-Verzeichnis
+│   ├── fuseclient/
+│   │   ├── fuseclient.go            # PC-seitig: FUSE-Knoten, bildet Stat/ListDir/Read/WriteFile ab
+│   │   └── fuseclient_test.go       # Integrationstest: echter FUSE-Mount gegen echten rpcserver
 │   └── logging/
-│       └── logger.go                # strukturierte Logs + Rotation
+│       └── token_id.go              # nicht umkehrbarer Token-Fingerabdruck fürs Logging
 └── deploy/
-    └── remotehands.service          # systemd-Unit-Datei
+    ├── remotehands.service          # systemd-Unit-Datei
+    └── remotehands.env.example
 ```
 
 **Rules:**
@@ -64,6 +70,7 @@ ai-cloud-daemon/
 - `guard/` wird von `fileops` und `execrunner` IMMER vor jeder Operation aufgerufen — nie optional, nie "weil der Request schon authentifiziert ist".
 - Generierter Code in `gen/` wird nie von Hand bearbeitet, nur über `make proto` neu erzeugt.
 - Kein Paket importiert `internal/rpcserver` — die Abhängigkeitsrichtung geht nur von außen (Transport) nach innen (Kernlogik), nie umgekehrt.
+- `fuseclient` kennt nur den gRPC-Client (`remotehandsv1.RemoteHandsClient`), nie `rpcserver`/`fileops`/`execrunner` direkt — er läuft PC-seitig, der Knoten ist für ihn nur ein Netzwerk-Peer.
 
 ---
 
@@ -178,9 +185,12 @@ Der Exec-Endpoint kann im Kern beliebige Befehle ausführen — das ist das grö
 | Fehlerformat | gRPC `status`-Codes statt eigener JSON-Hülle | gRPC-nativer Weg, keine doppelte Konvention | 2026-12-12 |
 | Dateizugriff PC-seitig | FUSE-Mount über Remote-Hands-Kanal statt NFS | Eine Sicherheitsstrecke (Token+TLS) statt zwei separate Protokolle | 2026-12-12 |
 | Nebenläufigkeit v1 | Eine aktive Aufgabe pro Knoten, Rest in Warteschlange | Vermeidet korrumpierte parallele Zugriffe auf dasselbe Projektverzeichnis | 2026-12-12 |
+| FUSE-Bibliothek | `github.com/hanwen/go-fuse/v2` statt eigenem `/dev/fuse`-Protokoll | Ausgereift, aktiv gepflegt — ein FUSE-Treiber von Hand wäre weit außerhalb von "minimaler Code" | 2026-12-12 |
+| Write über FUSE | Read-Modify-Write der ganzen Datei bei jedem `Write`/`Setattr(size)` | `WriteFile`-RPC kennt nur "ganze Datei setzen", kein Offset-Patch auf dem Server — für v1-Dateigrößen (Code/Config) ausreichend performant | 2026-12-12 |
 
 ---
 
 ## Changelog
 
+> 2026-12-12 — Symlink-Escape-Schutz in `guard.ResolvePath` nachgezogen (echte Symlink-Fixtures via `t.TempDir()`); `internal/fuseclient` + `cmd/remotehands-mount` ergänzt (FUSE-Mount PC-seitig, Lookup/Readdir/Getattr/Read/Write/Create/Setattr auf die bestehenden RPCs abgebildet, End-to-End mit echtem Mount gegen echten Server verifiziert).
 > ⚠️ 2026-12-12 — ARCHITECTURE.md erstmals erstellt (architect:), basierend auf BRIEF.md.
