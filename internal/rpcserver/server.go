@@ -87,13 +87,31 @@ func (s *Server) ExecCommand(req *remotehandsv1.ExecCommandRequest, stream grpc.
 // ReadFile liest eine Datei und streamt sie als einen Chunk. Aufteilung in
 // mehrere Chunks fuer sehr grosse Dateien ist noch nicht noetig - kommt,
 // wenn ein konkreter Fall das verlangt.
+// readChunkSize haelt jede einzelne gRPC-Nachricht deutlich unter dem
+// Standard-Limit von 4MB (grpc-go MaxRecvMsgSize) - vorher wurde der
+// komplette Dateiinhalt in EINER Nachricht geschickt, was beim Client
+// fuer jede Datei ueber ~4MB scheitern wuerde.
+const readChunkSize = 1 << 20
+
 func (s *Server) ReadFile(req *remotehandsv1.ReadFileRequest, stream grpc.ServerStreamingServer[remotehandsv1.ReadFileChunk]) error {
 	data, err := s.fileops.ReadFile(req.Path)
 	if err != nil {
 		return toStatus(err)
 	}
 
-	return stream.Send(&remotehandsv1.ReadFileChunk{Data: data})
+	if len(data) == 0 {
+		return stream.Send(&remotehandsv1.ReadFileChunk{})
+	}
+	for off := 0; off < len(data); off += readChunkSize {
+		end := off + readChunkSize
+		if end > len(data) {
+			end = len(data)
+		}
+		if err := stream.Send(&remotehandsv1.ReadFileChunk{Data: data[off:end]}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // WriteFile sammelt die eingehenden Chunks ein und schreibt die Datei erst

@@ -1,6 +1,7 @@
 package rpcserver
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -187,6 +188,37 @@ func TestServer_ReadFile_StreamsFileContents(t *testing.T) {
 	}
 	if string(got) != "hello" {
 		t.Fatalf("got %q, want %q", got, "hello")
+	}
+}
+
+// Das Gegenstueck des Write-Bugs: ReadFile schickte den kompletten Inhalt
+// bisher immer in EINER Nachricht - fuer Dateien ueber dem Standard-Limit
+// von 4MB (grpc-go MaxRecvMsgSize) wuerde das beim Client scheitern.
+func TestServer_ReadFile_SplitsLargeFilesIntoMultipleChunks(t *testing.T) {
+	srv, root := newTestServer(t)
+	payload := make([]byte, 3*1024*1024)
+	for i := range payload {
+		payload[i] = byte(i)
+	}
+	if err := os.WriteFile(filepath.Join(root, "big.bin"), payload, 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	stream := &fakeReadStream{}
+	if err := srv.ReadFile(&remotehandsv1.ReadFileRequest{Path: "big.bin"}, stream); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(stream.sent) < 2 {
+		t.Fatalf("expected ReadFile to split a %d byte file into multiple chunks, got %d chunk(s)", len(payload), len(stream.sent))
+	}
+
+	var got []byte
+	for _, c := range stream.sent {
+		got = append(got, c.Data...)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("content mismatch after reassembling %d chunks", len(stream.sent))
 	}
 }
 

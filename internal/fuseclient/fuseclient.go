@@ -53,14 +53,35 @@ func (r *remoteFS) readFull(path string) ([]byte, error) {
 	return data, nil
 }
 
+// writeChunkSize haelt jede einzelne gRPC-Nachricht deutlich unter dem
+// Standard-Limit von 4MB (grpc-go MaxRecvMsgSize) - vorher wurde der
+// komplette Dateiinhalt in EINER Nachricht geschickt, was jede Datei
+// ueber ~4MB unabhaengig von der Puffer-Logik in Write() zum Scheitern
+// brachte.
+const writeChunkSize = 1 << 20
+
 func (r *remoteFS) writeFull(path string, data []byte) error {
 	stream, err := r.client.WriteFile(r.ctx())
 	if err != nil {
 		return err
 	}
-	if err := stream.Send(&remotehandsv1.WriteFileChunk{Path: path, Data: data, Final: true}); err != nil {
-		return err
+
+	if len(data) == 0 {
+		if err := stream.Send(&remotehandsv1.WriteFileChunk{Path: path, Final: true}); err != nil {
+			return err
+		}
 	}
+	for off := 0; off < len(data); off += writeChunkSize {
+		end := off + writeChunkSize
+		if end > len(data) {
+			end = len(data)
+		}
+		final := end == len(data)
+		if err := stream.Send(&remotehandsv1.WriteFileChunk{Path: path, Data: data[off:end], Final: final}); err != nil {
+			return err
+		}
+	}
+
 	_, err = stream.CloseAndRecv()
 	return err
 }
@@ -84,6 +105,46 @@ var _ fs.NodeSetattrer = (*node)(nil)
 var _ fs.NodeRenamer = (*node)(nil)
 var _ fs.NodeUnlinker = (*node)(nil)
 var _ fs.NodeRmdirer = (*node)(nil)
+var _ fs.NodeFlusher = (*node)(nil)
+var _ fs.NodeReleaser = (*node)(nil)
+
+// fileHandle buffert den Inhalt eines offenen Handles lokal im Speicher.
+// Write() aendert nur den Puffer; erst Flush/Release schickt den
+// kompletten Inhalt EINMAL zum Knoten zurueck. Vorher las/schrieb jeder
+// einzelne Write()-Aufruf (ein FUSE-Write pro Kernel-Chunk, typischerweise
+// 128KB-1MB) die gesamte Remote-Datei neu - quadratisch langsam bei
+// grossen Dateien (siehe DECISIONS.md, Fix fuer den ai-cloud-daemon-FUSE-
+// Mount, Dezember 2026).
+type fileHandle struct {
+	node   *node
+	buf    []byte
+	loaded bool
+	dirty  bool
+}
+
+func (fh *fileHandle) ensureLoaded() error {
+	if fh.loaded {
+		return nil
+	}
+	data, err := fh.node.rfs.readFull(fh.node.path)
+	if err != nil {
+		return err
+	}
+	fh.buf = data
+	fh.loaded = true
+	return nil
+}
+
+func (fh *fileHandle) flush() syscall.Errno {
+	if !fh.dirty {
+		return 0
+	}
+	if err := fh.node.rfs.writeFull(fh.node.path, fh.buf); err != nil {
+		return syscall.EIO
+	}
+	fh.dirty = false
+	return 0
+}
 
 func (n *node) childPath(name string) string {
 	if n.path == "" {
@@ -102,6 +163,15 @@ func (n *node) statToAttr(stat *remotehandsv1.StatResponse, out *fuse.Attr) {
 }
 
 func (n *node) Getattr(ctx context.Context, f fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
+	// Ein offenes Handle mit gepuffertem Inhalt kennt die aktuelle Groesse
+	// bereits (auch ungeflushte Writes) - Remote-Stat wuerde hier die alte,
+	// noch nicht zurueckgeschriebene Groesse liefern.
+	if fh, ok := f.(*fileHandle); ok && fh.loaded {
+		out.Attr.Size = uint64(len(fh.buf))
+		out.Attr.Mode = syscall.S_IFREG | 0o644
+		return 0
+	}
+
 	stat, err := n.rfs.client.Stat(n.rfs.ctx(), &remotehandsv1.StatRequest{Path: n.path})
 	if err != nil || !stat.Exists {
 		return syscall.ENOENT
@@ -145,13 +215,22 @@ func (n *node) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 }
 
 func (n *node) Open(ctx context.Context, flags uint32) (fs.FileHandle, uint32, syscall.Errno) {
-	return nil, 0, 0
+	return &fileHandle{node: n}, 0, 0
 }
 
 func (n *node) Read(ctx context.Context, f fs.FileHandle, dest []byte, off int64) (fuse.ReadResult, syscall.Errno) {
-	data, err := n.rfs.readFull(n.path)
-	if err != nil {
-		return nil, syscall.EIO
+	var data []byte
+	if fh, ok := f.(*fileHandle); ok {
+		if err := fh.ensureLoaded(); err != nil {
+			return nil, syscall.EIO
+		}
+		data = fh.buf
+	} else {
+		var err error
+		data, err = n.rfs.readFull(n.path)
+		if err != nil {
+			return nil, syscall.EIO
+		}
 	}
 
 	if off >= int64(len(data)) {
@@ -164,31 +243,89 @@ func (n *node) Read(ctx context.Context, f fs.FileHandle, dest []byte, off int64
 	return fuse.ReadResultData(data[off:end]), 0
 }
 
-// Write liest den aktuellen Dateiinhalt, wendet das Write an der
-// angegebenen Stelle an und schreibt die gesamte Datei in einem Rutsch
-// zurueck - WriteFile hat kein eigenes "an Offset aendern", nur "ganze
-// Datei setzen".
+// Write schreibt nur in den Puffer des offenen Handles - der Remote-
+// Knoten wird erst bei Flush/Release einmal aktualisiert. Ohne Handle
+// (sollte praktisch nicht vorkommen) bleibt das alte Read-Modify-Write
+// pro Aufruf als Fallback.
 func (n *node) Write(ctx context.Context, f fs.FileHandle, data []byte, off int64) (uint32, syscall.Errno) {
-	existing, _ := n.rfs.readFull(n.path)
-
-	end := off + int64(len(data))
-	if int64(len(existing)) < end {
-		grown := make([]byte, end)
-		copy(grown, existing)
-		existing = grown
+	fh, ok := f.(*fileHandle)
+	if !ok {
+		existing, _ := n.rfs.readFull(n.path)
+		end := off + int64(len(data))
+		if int64(len(existing)) < end {
+			grown := make([]byte, end)
+			copy(grown, existing)
+			existing = grown
+		}
+		copy(existing[off:end], data)
+		if err := n.rfs.writeFull(n.path, existing); err != nil {
+			return 0, syscall.EIO
+		}
+		return uint32(len(data)), 0
 	}
-	copy(existing[off:end], data)
 
-	if err := n.rfs.writeFull(n.path, existing); err != nil {
+	if err := fh.ensureLoaded(); err != nil {
 		return 0, syscall.EIO
 	}
+	end := off + int64(len(data))
+	if int64(len(fh.buf)) < end {
+		grown := make([]byte, end)
+		copy(grown, fh.buf)
+		fh.buf = grown
+	}
+	copy(fh.buf[off:end], data)
+	fh.dirty = true
 	return uint32(len(data)), 0
+}
+
+// Flush wird bei close(2) aufgerufen (ggf. mehrfach bei dup'ten FDs) -
+// schreibt gepufferte Aenderungen genau einmal zurueck.
+func (n *node) Flush(ctx context.Context, f fs.FileHandle) syscall.Errno {
+	fh, ok := f.(*fileHandle)
+	if !ok {
+		return 0
+	}
+	return fh.flush()
+}
+
+// Release laeuft, wenn die letzte Referenz auf das Handle faellt - dient
+// als Backstop, falls kein Flush kam.
+func (n *node) Release(ctx context.Context, f fs.FileHandle) syscall.Errno {
+	fh, ok := f.(*fileHandle)
+	if !ok {
+		return 0
+	}
+	return fh.flush()
 }
 
 // Setattr wird u.a. fuer O_TRUNC beim Oeffnen zum Ueberschreiben gebraucht -
 // der Kernel kuerzt die Datei per Setattr(size=0), bevor er schreibt.
 func (n *node) Setattr(ctx context.Context, f fs.FileHandle, in *fuse.SetAttrIn, out *fuse.AttrOut) syscall.Errno {
 	if size, ok := in.GetSize(); ok {
+		if fh, isHandle := f.(*fileHandle); isHandle {
+			// Truncate auf 0 braucht den alten Inhalt nicht - kein
+			// Remote-Lesen noetig, der Rest kommt sowieso per Write/Flush.
+			if size == 0 {
+				fh.buf = nil
+				fh.loaded = true
+			} else {
+				if err := fh.ensureLoaded(); err != nil {
+					return syscall.EIO
+				}
+				if int64(size) <= int64(len(fh.buf)) {
+					fh.buf = fh.buf[:size]
+				} else {
+					grown := make([]byte, size)
+					copy(grown, fh.buf)
+					fh.buf = grown
+				}
+			}
+			fh.dirty = true
+			out.Attr.Size = uint64(len(fh.buf))
+			out.Attr.Mode = syscall.S_IFREG | 0o644
+			return 0
+		}
+
 		data, _ := n.rfs.readFull(n.path)
 		if int64(size) <= int64(len(data)) {
 			data = data[:size]
@@ -253,5 +390,7 @@ func (n *node) Create(ctx context.Context, name string, flags uint32, mode uint3
 
 	child := &node{rfs: n.rfs, path: childPath}
 	inode := n.NewInode(ctx, child, fs.StableAttr{Mode: syscall.S_IFREG})
-	return inode, nil, 0, 0
+	// Remote ist bereits bestaetigt leer (writeFull oben) - das Handle
+	// kann das direkt als geladenen Stand uebernehmen, ohne erneut zu lesen.
+	return inode, &fileHandle{node: child, loaded: true}, 0, 0
 }

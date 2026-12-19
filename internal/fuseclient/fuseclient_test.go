@@ -1,6 +1,7 @@
 package fuseclient
 
 import (
+	"bytes"
 	"context"
 	"net"
 	"os"
@@ -16,6 +17,25 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 )
+
+// countingClient zaehlt ReadFile/WriteFile-RPC-Aufrufe mit, um zu belegen,
+// dass ein grosser sequenzieller Write ueber den Mount die Remote-Datei
+// nicht pro FUSE-Chunk neu liest/schreibt (siehe TestMount_LargeSequentialWrite...).
+type countingClient struct {
+	remotehandsv1.RemoteHandsClient
+	readFileCalls  int
+	writeFileCalls int
+}
+
+func (c *countingClient) ReadFile(ctx context.Context, in *remotehandsv1.ReadFileRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[remotehandsv1.ReadFileChunk], error) {
+	c.readFileCalls++
+	return c.RemoteHandsClient.ReadFile(ctx, in, opts...)
+}
+
+func (c *countingClient) WriteFile(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[remotehandsv1.WriteFileChunk, remotehandsv1.WriteFileResponse], error) {
+	c.writeFileCalls++
+	return c.RemoteHandsClient.WriteFile(ctx, opts...)
+}
 
 const testToken = "fuse-test-token"
 
@@ -217,6 +237,48 @@ func TestMount_RemovesEmptyDirectory(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(root, "sub")); !os.IsNotExist(err) {
 		t.Fatalf("directory should be gone on the real disk, stat err: %v", err)
+	}
+}
+
+func TestMount_LargeSequentialWriteDoesNotRereadOrRewritePerChunk(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "big.bin"), []byte("old"), 0o644); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	counting := &countingClient{RemoteHandsClient: startTestServer(t, root)}
+	mountpoint := mountTest(t, counting)
+
+	// Gross genug, dass der Kernel das write(2) ueber mehrere FUSE-Write-
+	// Chunks verteilt (typische max_write-Groessen liegen bei 128KB-1MB).
+	payload := make([]byte, 8*1024*1024)
+	for i := range payload {
+		payload[i] = byte(i)
+	}
+
+	if err := os.WriteFile(filepath.Join(mountpoint, "big.bin"), payload, 0o644); err != nil {
+		t.Fatalf("write via mount: %v", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(root, "big.bin"))
+	if err != nil {
+		t.Fatalf("readback from root: %v", err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("content mismatch, got %d bytes want %d bytes", len(got), len(payload))
+	}
+
+	// 2 statt 1 ist der erwartete Fixpunkt: der Kernel truncatet eine
+	// existierende Datei bei O_TRUNC per Setattr OHNE Filehandle (bevor
+	// das Handle aus Open() angehaengt ist), das kostet einmalig ein
+	// zusaetzliches Read+Write. Entscheidend ist, dass es bei 2 BLEIBT,
+	// egal wie viele FUSE-Write-Chunks folgen - vor dem Fix skalierte das
+	// mit der Dateigroesse (ein Read+Write PRO Chunk).
+	if counting.readFileCalls > 2 {
+		t.Fatalf("expected at most 2 ReadFile calls (truncate + one load), got %d - Write is still re-reading the whole remote file per chunk", counting.readFileCalls)
+	}
+	if counting.writeFileCalls > 2 {
+		t.Fatalf("expected at most 2 WriteFile calls (truncate + one final flush), got %d - Write is still re-writing the whole remote file per chunk", counting.writeFileCalls)
 	}
 }
 
