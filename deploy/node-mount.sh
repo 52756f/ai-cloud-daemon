@@ -22,6 +22,19 @@ pidfile_for() {
 	echo "$STATE_DIR/$(echo -n "$mountpoint" | md5sum | cut -d' ' -f1).pid"
 }
 
+# Referenzzaehler + Lock pro Mountpoint: mehrere Sessions (z.B. zwei parallele
+# Claude-Code-Instanzen) koennen sich denselben Mount teilen; unmount baut ihn
+# erst ab, wenn die letzte Session fertig ist.
+refsfile_for() {
+	local mountpoint="$1"
+	echo "$STATE_DIR/$(echo -n "$mountpoint" | md5sum | cut -d' ' -f1).refs"
+}
+
+lockfile_for() {
+	local mountpoint="$1"
+	echo "$STATE_DIR/$(echo -n "$mountpoint" | md5sum | cut -d' ' -f1).lock"
+}
+
 cmd_status() {
 	local mountpoint="$1"
 	if mountpoint -q "$mountpoint"; then
@@ -35,12 +48,18 @@ cmd_status() {
 cmd_mount() {
 	local addr="$1" token_file="$2" mountpoint="$3" cacert="${4:-}" subpath="${5:-}"
 
+	mkdir -p "$STATE_DIR" "$mountpoint"
+	local refsfile; refsfile="$(refsfile_for "$mountpoint")"
+	exec 200>"$(lockfile_for "$mountpoint")"
+	flock -x 200
+
 	if mountpoint -q "$mountpoint" 2>/dev/null; then
-		echo "bereits gemountet: $mountpoint"
+		local refs=$(( $(cat "$refsfile" 2>/dev/null || echo 0) + 1 ))
+		echo "$refs" >"$refsfile"
+		echo "bereits gemountet: $mountpoint (refs=$refs)"
 		return 0
 	fi
 
-	mkdir -p "$STATE_DIR" "$mountpoint"
 	local token
 	token="$(cat "$token_file")"
 
@@ -57,8 +76,11 @@ cmd_mount() {
 	fi
 
 	local logfile="$STATE_DIR/$(basename "$mountpoint").log"
+	# 200>&- schliesst den Lock-fd im Hintergrundprozess: der laeuft dauerhaft
+	# weiter und wuerde sonst den Lock fuer immer offen halten (Deadlock bei
+	# jedem spaeteren mount/unmount auf denselben Mountpoint).
 	nohup remotehands-mount -addr "$addr" -token "$token" -mount "$mountpoint" "${tls_args[@]}" "${subpath_args[@]}" \
-		>"$logfile" 2>&1 &
+		>"$logfile" 2>&1 200>&- &
 	echo $! >"$(pidfile_for "$mountpoint")"
 
 	local waited=0
@@ -70,15 +92,28 @@ cmd_mount() {
 			return 1
 		fi
 	done
+	echo 1 >"$refsfile"
 	echo "gemountet: $addr -> $mountpoint"
 }
 
 cmd_unmount() {
 	local mountpoint="$1"
 
+	mkdir -p "$STATE_DIR"
+	local refsfile; refsfile="$(refsfile_for "$mountpoint")"
+	exec 200>"$(lockfile_for "$mountpoint")"
+	flock -x 200
+
 	if ! mountpoint -q "$mountpoint" 2>/dev/null; then
 		echo "war nicht gemountet: $mountpoint"
-		rm -f "$(pidfile_for "$mountpoint")"
+		rm -f "$(pidfile_for "$mountpoint")" "$refsfile"
+		return 0
+	fi
+
+	local refs=$(( $(cat "$refsfile" 2>/dev/null || echo 1) - 1 ))
+	if [ "$refs" -gt 0 ]; then
+		echo "$refs" >"$refsfile"
+		echo "noch in Benutzung (refs=$refs), nicht abgebaut: $mountpoint"
 		return 0
 	fi
 
@@ -89,7 +124,7 @@ cmd_unmount() {
 		fusermount3 -uz "$mountpoint"
 		echo "abgebaut (force): $mountpoint"
 	fi
-	rm -f "$(pidfile_for "$mountpoint")"
+	rm -f "$(pidfile_for "$mountpoint")" "$refsfile"
 }
 
 case "${1:-}" in
